@@ -76,7 +76,17 @@ workspace/
 
 Consider per-asset metadata instead of one manifest if concurrency warrants it.
 
+Every Markdown and YAML content file records an integer `schema_version`. Migration snapshots are kept in
+`workspace/.snapshots/<timestamp>/` and are never indexed.
+
 ## 6. Invariants
+
+### Format migration
+
+1. Nothing is changed until the snapshot of the Markdown and YAML files is complete. Attachment binaries are not copied.
+2. Steps run in version order and each file is written atomically.
+3. A failure stops startup and keeps the snapshot; rerunning skips files that are already current.
+4. Files with a newer version are never written.
 
 ### Inbox promotion
 

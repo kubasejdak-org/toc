@@ -119,3 +119,15 @@ directly on `ubuntu:26.04` (D-007).
 
 **Reason:** The owner wants the images to follow their standards. Not chosen: plain `ubuntu:26.04` with distribution
 packages (D-007).
+
+## D-012 — Automatic migration of the index and content files
+
+**Date:** 2026.12.06
+
+**Decision:** Both upgrade automatically at startup. An index with a different version is deleted and rebuilt from the
+files. Content files carry a `schema_version`; older ones are copied to a snapshot and then migrated by ordered steps.
+Files from a newer version are reported and left unchanged. No database migration tool is used.
+
+**Reason:** With one user, a forgotten manual step is a bigger risk than an automatic one that takes a snapshot first,
+and a rebuildable index (D-001) needs no migration scripts. Accepted cost: snapshots use disk space and are removed
+manually. Not chosen: a manual migration command; Alembic.

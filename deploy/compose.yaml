@@ -13,7 +13,12 @@ services:
       TOC_ENV: production
     volumes:
       # Durable user content lives outside the container and is what backups must cover.
-      - ${TOC_DATA_DIR:-../data}:/data
+      # The directory must exist: Docker would create it as root and the non-root backend could not write to it.
+      - type: bind
+        source: ${TOC_DATA_DIR:-../data}
+        target: /data
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/openapi.json"]
       interval: 10s

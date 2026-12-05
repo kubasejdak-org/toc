@@ -48,15 +48,20 @@ flowchart LR
 - Files are written first and are the source of truth (D-001). File layout is in `domain-model.md`.
 - Writes use temporary files with fsync and atomic rename, and account for races with scans and backups.
 - A failed index update must be detectable and recoverable; file and index writes are not one transaction.
-- Rebuild/verify scans the files, validates IDs and references and recreates the index. It runs periodically and on
-  demand; there is no continuous file watcher.
+- Rebuild/verify scans the files, validates IDs and references and recreates the index. It runs at startup and on demand
+  (periodic runs are not built yet); there is no continuous file watcher.
+- At startup, older content files are migrated (see `domain-model.md`) and an index with a different version is rebuilt
+  (D-012).
 - FTS5 indexes allowed readable text and metadata; private plaintext is never indexed by accident.
 
 ## 6. API and Concurrency
 
 - REST with OpenAPI, used by the UI and by future CLI/MCP adapters.
 - Strong input validation and object-level authorization; agent identities distinguish read and write permissions.
-- Updates are conditional on a revision/ETag. A stale update returns conflict details and never overwrites.
+- Updates and deletes are conditional: `If-Match` carries the revision, a hash of the file content, so outside edits are
+  detected too. A stale request returns 412 with the current revision and never overwrites.
+- Writes are serialised within one backend process; run only one per workspace.
+- Unusable files are reported and never rewritten. Unknown frontmatter fields are preserved.
 - Autosave is debounced with visible status; browser drafts survive conflict errors.
 
 ## 7. User Interface
@@ -73,7 +78,8 @@ backend. Commands are in `README.md`.
 
 - Compose runs an nginx image with the built frontend, the backend image and, optionally, `cloudflared`.
 - Content lives in a volume outside the containers; backups are managed externally.
-- Deployment is manual with pinned image versions; test a data-format rollback before production upgrades.
+- Deployment is manual with pinned image versions; test a data-format rollback (restoring a migration snapshot) before
+  production upgrades.
 
 ## 10. Authentication and Security
 

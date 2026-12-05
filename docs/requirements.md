@@ -165,12 +165,15 @@ Checked items are implemented and verified.
 
 ### 1. Data Integrity and Recoverability
 
-- [ ] **1.1**: Failed or interrupted writes must not leave partially written content as the authoritative document.
-- [ ] **1.2**: An index or cache may be discarded and rebuilt from the durable user data without loss of user-owned
+- [x] **1.1**: Failed or interrupted writes must not leave partially written content as the authoritative document.
+- [x] **1.2**: An index or cache may be discarded and rebuilt from the durable user data without loss of user-owned
       content.
-- [ ] **1.3**: A conflict must not silently overwrite a newer persisted version of content.
+- [x] **1.3**: A conflict must not silently overwrite a newer persisted version of content.
 - [ ] **1.4**: Periodic consistency verification must detect externally changed or invalid content and report unresolved
       errors.
+
+- [x] **1.5**: Content stored in an older data format shall be upgraded automatically, only after a copy of it has been
+      preserved; content in a newer data format than the application supports shall be left unchanged and reported.
 
 ### 2. Security and Privacy
 

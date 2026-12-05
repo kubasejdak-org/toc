@@ -18,7 +18,7 @@ export default defineConfig({
       command: "uv run uvicorn toc.main:app_factory --factory --port 8000",
       cwd: `${root}backend`,
       url: "http://localhost:8000/api/health",
-      env: { TOC_ENV: "test", TOC_DEV_AUTH_BYPASS: "true" },
+      env: { TOC_ENV: "test", TOC_DEV_AUTH_BYPASS: "true", TOC_WORKSPACE_DIR: `${root}e2e/test-results/workspace` },
       reuseExistingServer: !process.env.CI,
       ignoreHTTPSErrors: true,
     },
