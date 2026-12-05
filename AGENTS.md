@@ -1,97 +1,116 @@
-# Agent Instructions — Personal Workspace
+# AGENTS.md
 
-This file is the **entry point for coding agents**. Read it before proposing or changing code, data formats, UI, tests
-or documentation. These rules apply repository-wide. More specific instructions may be added near code later; they must
-not silently override accepted product decisions.
+## Start Here
 
-## Read first (in order)
+Before changing code, read:
 
-1. [`README.md`](README.md) — project map and commands (update as commands become real).
-2. [`docs/product/vision.md`](docs/product/vision.md) — goals, boundaries and deliberate non-goals.
-3. [`docs/product/requirements.md`](docs/product/requirements.md) — observable product requirements and identifiers.
-4. [`docs/product/roadmap.md`](docs/product/roadmap.md) — MVP versus deferred scope.
-5. [`docs/architecture/overview.md`](docs/architecture/overview.md) and
-   [`docs/architecture/domain-model.md`](docs/architecture/domain-model.md) — selected solution and data contracts.
-6. [`docs/architecture/decisions.md`](docs/architecture/decisions.md) — architecture decision records.
-7. [`docs/ui/README.md`](docs/ui/README.md) and [`docs/implementation/mvp-plan.md`](docs/implementation/mvp-plan.md) —
-   experience guidelines and implementation sequence.
-8. [`CHANGELOG.md`](CHANGELOG.md) — user-visible changes.
+1. `docs/requirements.md`
+2. `docs/architecture.md`
+3. `docs/domain-model.md`
+4. `docs/ux.md`
+5. `docs/decisions.md`
+6. `docs/development-plan.md`
 
-## Non-negotiable boundaries
+Document responsibilities:
 
-- Single-user, self-hosted, **files-first** product. Markdown/YAML/binary assets are authoritative; SQLite is a
-  **rebuildable** index, never the sole durable store of user content.
-- Explicit, application-defined entity schemas and immutable UUID identities; relationships are stored once and queried
-  from either side.
-- Purpose-built React UI; **no Notion-like page builder**, general-purpose workflow configuration or microservices
-  platform.
-- MVP: Inbox, basic Notes and Tasks, global Scratchpad, supporting storage/API/search/mobile foundations. Do not
-  implement future modules speculatively.
-- One monorepo, one devcontainer for development, Docker Compose for production, GitHub Actions for CI and manual
-  deployment.
-- Protect content integrity: conditional writes, visible autosave state, in-app conflict resolution, and no silently
-  lost drafts.
-- Privacy and authentication are design boundaries: never add an unauthenticated production shortcut, reveal private
-  metadata, log secrets, or expose application origin to bypass Cloudflare Access.
-- Avoid unnecessary dependencies and infrastructure; prefer a simple, testable solution. Agent-initiated destructive or
-  security-sensitive actions require explicit user approval.
+- `docs/requirements.md` defines **what** the product must do.
+- `docs/architecture.md` defines the technical architecture.
+- `docs/domain-model.md` defines domain concepts, storage and invariants.
+- `docs/ux.md` defines UI behavior and presentation.
+- `docs/decisions.md` records significant decisions and their reasons.
+- `docs/development-plan.md` defines milestone scope and order, and what is still open.
+- `README.md` explains how to run, check and configure the project.
+- `CHANGELOG.md` tells users what changed per release.
 
-## Required workflow for every change
+Do not duplicate content between documents; link instead.
 
-1. **Understand** the request and inspect relevant documents and code. Identify affected requirement IDs and accepted
-   ADRs. If a material design question is unresolved, make the uncertainty explicit and request a decision rather than
-   silently inventing product behavior.
-2. **Plan** the smallest coherent vertical slice. State assumptions, affected files, tests and risks. Distinguish a
-   provisional implementation choice from an approved architectural decision.
-3. **Implement** with validation and error handling. Keep frontend, API, schemas and durable file formats consistent.
-   Add or update meaningful automated tests; run focused tests and relevant wider checks.
-4. **Synchronize docs in the same change** (see matrix below). Docs are part of Definition of Done, not a separate
-   cleanup task.
-5. **Report** implementation summary, tests run/results, files/requirements changed, decisions recorded, and known
-   limitations. Never claim tests passed if they were not run.
+## Core Rules
 
-## Documentation update rules
+- **Files first**: Markdown/YAML files and binary assets are authoritative. SQLite is a rebuildable index and never the
+  only store of user content.
+- **Identity and relationships**: Every object has an immutable UUID. A relationship is stored once, in its owning
+  record, and can be navigated from either side.
+- **Content integrity**: Never silently overwrite or lose content: conditional writes, visible save state, in-app
+  conflict resolution, no lost drafts.
+- **Purpose-built product**: Single user, self-hosted. Pages are coded for real workflows. No page builder, configurable
+  workflow engine or microservices.
+- **Scope**: Build only what the current milestone needs. Do not implement future modules speculatively.
 
-| When changing…                                                                     | Update…                                                                                          |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| User-visible capability, behavior or acceptance criteria                           | `docs/product/requirements.md`, and `docs/product/roadmap.md` if scope/priority changes          |
-| Cross-cutting architecture, storage contract, security boundary or major trade-off | New ADR section in `docs/architecture/decisions.md` and affected architecture docs               |
-| Entities, fields, relation semantics or deletion behavior                          | `docs/architecture/domain-model.md`, requirements when observable, and an ADR if consequential   |
-| Navigation, interaction or design convention                                       | `docs/ui/README.md`, requirements if behavior changes; ADR for lasting architectural UI decision |
-| Milestone or delivery plan                                                         | `docs/implementation/mvp-plan.md`, `docs/product/roadmap.md`                                     |
-| New setup, dependency, command, entry point or deployment step                     | `README.md` and relevant architecture/implementation docs                                        |
-| User-visible added/changed/fixed/removed feature                                   | `CHANGELOG.md` under `Unreleased`                                                                |
-| Refactoring with no user-visible behavior change                                   | Usually no changelog entry; update technical docs only if contracts changed                      |
+## Simplicity
 
-**Requirements format:** follow
-[the project's requirements skill](https://github.com/kubasejdak-org/dotfiles-ai/tree/main/claude/skills/requirements)
-and its `references/template.md`: grouped sections, checkbox requirements, stable unique IDs (`N.M` within each
-section), functional/non-functional/technical sections. Requirements must describe **what users observe**, not class
-names, methods, schemas, paths or library choices. Keep agreed future requirements distinct from MVP scope. Never mark
-checkbox `done` merely because the requirement was agreed; check only when implemented and verified.
+The project must remain understandable and operable without AI assistance.
 
-**ADRs:** Append entries using the template in `docs/architecture/decisions.md`. Record context, decision, alternatives,
-consequences, status and date. Preserve accepted ADRs as historical records; if changed, append a **new** ADR section
-that supersedes an earlier one, then update the index and relevant living architecture docs. Do not create an ADR for
-every minor coding choice. ADRs are not a substitute for requirements.
+Follow `docs/architecture.md`. Do not add dependencies, infrastructure, runtime services or broad abstractions unless a
+concrete requirement justifies them.
 
-**Changelog:** keep concise, user-facing, under `Unreleased` (`Added`, `Changed`, `Fixed`, `Removed`, `Security`). Don't
-log every internal refactor. Do not claim a release exists until it does. Update after actual changes, not merely when
-requirements are drafted.
+## Requirements Discipline
 
-## Verification and safeguards
+When editing `docs/requirements.md`:
 
-- Prefer `pytest`, `httpx`, `Vitest`, React Testing Library and `Playwright` as appropriate once tooling is scaffolded;
-  commands live in `README.md` when implemented.
-- Test file/SQLite reconciliation, schema errors, race/conflict handling, Inbox promotion and autosave failures for
-  relevant changes.
-- No destructive migration, bulk deletion, cloud deployment, token creation or GitHub write without the user's explicit
-  approval.
-- Never overwrite files or accepted decisions simply to conform to a new idea without reviewing compatibility and
-  migration.
-- Do not commit workspace data, credentials, private notes or `.env` secrets to source control.
+- describe observable behavior, not implementation;
+- keep requirements testable and unambiguous;
+- do not mention classes, functions, libraries, database tables, routes or filenames in functional requirements;
+- preserve the grouped format and stable numbering;
+- tick an item only once it is implemented and verified.
 
-## At the end of the task
+## Keeping Documentation Current
 
-Provide: **what changed**, **what was tested**, **docs updated**, **new or superseded ADRs**, **outstanding decisions**.
-If docs are intentionally unchanged, explain why.
+After a significant change, update the documents it affects in the same piece of work:
+
+- `docs/requirements.md`: new, changed or removed observable behavior;
+- `docs/architecture.md`, `docs/domain-model.md`, `docs/ux.md`: current technical, domain and UI behavior;
+- `docs/decisions.md`: a new decision when a choice has lasting consequences or alternatives were considered; supersede
+  old entries instead of rewriting them;
+- `docs/development-plan.md`: milestone status, scope changes and open questions;
+- `README.md`: new commands, tools or settings;
+- `CHANGELOG.md`: a user-facing line under **Unreleased** for each new feature or notable behavior change.
+
+Keep the changelog short and written for users. Leave out internal refactors, test and documentation changes, and fixes
+to features that are still unreleased. Never rename **Unreleased** or tag a version unless asked.
+
+## Security
+
+Authorization is enforced by the backend.
+
+Never add an unauthenticated production shortcut, expose the application origin around Cloudflare Access, reveal private
+metadata or log secrets.
+
+Never commit credentials, `.env` secrets or workspace data.
+
+## Testing
+
+Add tests appropriate to the change. Prioritize:
+
+- file store and index reconciliation;
+- schema validation errors;
+- concurrent and stale writes;
+- Inbox promotion;
+- autosave failures;
+- key frontend workflows.
+
+Run `just check` before reporting a change as done.
+
+## UI
+
+Follow `docs/ux.md`. Consider desktop, tablet and phone, loading/empty/error states, keyboard and touch use, and status
+cues that do not rely only on color. Prefer existing shadcn/ui primitives.
+
+## Change Discipline
+
+Work in small, reviewable increments.
+
+If a request, the implementation and the requirements conflict, or a material design question is open:
+
+1. identify the conflict;
+2. do not silently reinterpret the requirement or invent product behavior;
+3. propose the smallest resolution and ask;
+4. update the authoritative document after the decision.
+
+Destructive or security-sensitive actions, deployments and GitHub writes need explicit approval.
+
+## Definition of Done
+
+A change is complete when the behavior is implemented, relevant checks pass, authorization is enforced, error states are
+handled and the affected documentation is updated.
+
+Report what changed, what was tested (never claim unrun tests passed), what was not verified and what is still open.

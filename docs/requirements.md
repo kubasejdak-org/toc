@@ -1,15 +1,16 @@
-# Personal Workspace – Requirements
-
-Status: Draft for stakeholder review, 2026-11-10. Grouped format per the `requirements` skill in
-`kubasejdak-org/dotfiles-ai`. Unchecked boxes represent requirements to implement, not rejected decisions. See
-`roadmap.md` for scope.
+# TOC – Requirements
 
 ## Overview
 
-A personal, self-hosted workspace for capturing, organizing and retrieving notes, tasks and related information on
-desktop and mobile. It replaces selected Notion workflows with purpose-built interfaces while keeping user-owned content
-portable. The initial release concentrates on Inbox, Notes, Tasks and Scratchpad; the remaining capabilities are
-confirmed direction unless marked open.
+TOC is a self-hosted, single-user workspace for capturing, organizing and retrieving notes, tasks and related
+information on desktop and mobile. It replaces selected Notion workflows with purpose-built interfaces while keeping the
+user's content portable and recoverable without the product. It does not recreate Notion's generic databases or page
+builder.
+
+The first release covers Inbox, Notes, Tasks and Scratchpad, with search and mobile use. The remaining requirements are
+agreed direction; milestone scope is in `development-plan.md`.
+
+Checked items are implemented and verified.
 
 ## Functional Requirements
 
@@ -26,7 +27,7 @@ confirmed direction unless marked open.
 - [ ] **1.6**: The user has one globally accessible Scratchpad for unstructured content without mandatory classification
       or review status.
 
-### 2. Notes and editing
+### 2. Notes and Editing
 
 - [ ] **2.1**: The user can create, view, modify, archive and delete notes with optional structured metadata.
 - [ ] **2.2**: The user edits notes in a visual, Notion-style editor rather than being required to edit Markdown syntax.
@@ -43,7 +44,7 @@ confirmed direction unless marked open.
       error states.
 - [ ] **2.9**: The user can attach, access and download files while preserving their original download names.
 
-### 3. Tasks and personal planning
+### 3. Tasks and Personal Planning
 
 - [ ] **3.1**: The user can create and manage tasks in Inbox, To Refine, Backlog, In Progress and Done.
 - [ ] **3.2**: Tasks have optional priority levels Low, Normal, High and Critical, independent from planning dates and
@@ -64,7 +65,7 @@ confirmed direction unless marked open.
 - [ ] **3.11**: The user can view completed tasks in context, exclude them from active views, and selectively archive or
       delete them.
 
-### 4. Organization and relationships
+### 4. Organization and Relationships
 
 - [ ] **4.1**: The system supports distinct, predefined categories of content, including notes, tasks, projects, areas,
       topics, notebooks, people and resources.
@@ -86,7 +87,7 @@ confirmed direction unless marked open.
 - [ ] **4.10**: Deleting a task with children offers a choice between deleting child tasks and keeping them
       independently.
 
-### 5. Search and knowledge discovery
+### 5. Search and Knowledge Discovery
 
 - [ ] **5.1**: The user can search across supported content categories by title, full body text and searchable metadata
       by entering a query in a global search field, without first navigating to individual pages or lists.
@@ -98,7 +99,7 @@ confirmed direction unless marked open.
 - [ ] **5.5**: The Knowledge Hub provides a combined discovery surface rather than requiring the user to search notes,
       projects and resources separately.
 
-### 6. Privacy, access and data control
+### 6. Privacy, Access and Data Control
 
 - [ ] **6.1**: Only the owner can sign in and use the application; people named in the data are not application users.
 - [ ] **6.2**: The owner can mark individual supported items private; new content created in a privacy-designated area
@@ -112,7 +113,7 @@ confirmed direction unless marked open.
 - [ ] **6.6**: The user can remove content permanently without needing an application-level Trash; backups remain an
       independent recovery mechanism.
 
-### 7. Notifications and external systems
+### 7. Notifications and External Systems
 
 - [ ] **7.1**: The user can receive push notifications for tasks through the installed web application where supported
       and authorized by the device.
@@ -125,7 +126,7 @@ confirmed direction unless marked open.
 - [ ] **7.5**: External agents can search and update allowed workspace content through an authenticated machine
       interface.
 
-### 8. Usability and safeguards
+### 8. Usability and Safeguards
 
 - [ ] **8.1**: The application is usable on desktop, tablet and phone, with layouts suited to each form factor.
 - [ ] **8.2**: When content has changed since editing began, the system prevents silent overwrite and offers an in-app
@@ -135,7 +136,7 @@ confirmed direction unless marked open.
 - [ ] **8.4**: Content can be retrieved and edited through normal application workflows without requiring direct
       manipulation of storage files.
 
-### 9. Purpose-built planning and leadership views (post-MVP)
+### 9. Planning and Leadership Views (post-MVP)
 
 - [ ] **9.1**: The user can review daily plans and upcoming weeks from purpose-built pages combining tasks, notes and
       external calendar events.
@@ -146,7 +147,7 @@ confirmed direction unless marked open.
 - [ ] **9.4**: The user can relate notes and important dates to family members without requiring work-specific
       evaluation fields on person profiles.
 
-### 10. External integration and extensibility (post-MVP)
+### 10. External Integration and Extensibility (post-MVP)
 
 - [ ] **10.1**: The user can see relevant external work items, such as review requests, alongside workspace content,
       without requiring every external record to become a local note.
@@ -162,7 +163,7 @@ confirmed direction unless marked open.
 
 ## Non-Functional Requirements
 
-### 1. Data integrity and recoverability
+### 1. Data Integrity and Recoverability
 
 - [ ] **1.1**: Failed or interrupted writes must not leave partially written content as the authoritative document.
 - [ ] **1.2**: An index or cache may be discarded and rebuilt from the durable user data without loss of user-owned
@@ -171,7 +172,7 @@ confirmed direction unless marked open.
 - [ ] **1.4**: Periodic consistency verification must detect externally changed or invalid content and report unresolved
       errors.
 
-### 2. Security and privacy
+### 2. Security and Privacy
 
 - [ ] **2.1**: Unauthorized requests must be denied even if traffic bypasses the expected browser navigation route.
 - [ ] **2.2**: Private content must not be inadvertently disclosed through titles, search indexes, logs, previews or
@@ -180,7 +181,7 @@ confirmed direction unless marked open.
 - [ ] **2.4**: Operations performed with external-service privileges must be restricted to explicitly authorized
       capabilities.
 
-### 3. Reliability and usability
+### 3. Reliability and Usability
 
 - [ ] **3.1**: The application must clearly identify lack of network connectivity and must not falsely indicate
       successful save or offline synchronization.
@@ -191,7 +192,7 @@ confirmed direction unless marked open.
 
 ## Technical Constraints and Requirements
 
-### 1. Data and platform
+### 1. Data and Platform
 
 - [ ] **1.1**: Durable owned content shall be stored in portable Markdown with structured frontmatter and ordinary
       binary attachments; SQLite shall serve only as a rebuildable index/cache.
@@ -201,25 +202,15 @@ confirmed direction unless marked open.
 - [ ] **1.4**: Attachments shall be stored centrally under stable IDs with a durable mapping to original filenames.
 - [ ] **1.5**: The application shall use a modular-monolith backend with a REST API and React-based web/PWA frontend.
 
-### 2. Hosting and development
+### 2. Hosting and Development
 
 - [ ] **2.1**: Deployment shall use Docker Compose on a single Linux server; Kubernetes is excluded.
 - [ ] **2.2**: External access shall use one domain protected by Cloudflare Access and Tunnel, with server-side token
       verification.
 - [ ] **2.3**: The application shall be online-only in the initial implementation.
-- [ ] **2.4**: Source shall live in a private GitHub monorepo, with CI tests and image builds and manual deployment of
+- [ ] **2.4**: Source shall live in a public GitHub monorepo, with CI tests and image builds and manual deployment of
       selected releases.
 - [ ] **2.5**: Development tools and application processes shall run inside a devcontainer without requiring
       project-specific Python/Node installations on the host.
-- [ ] **2.6**: Automated testing shall include backend unit/integration tests, frontend component tests and focused
+- [x] **2.6**: Automated testing shall include backend unit/integration tests, frontend component tests and focused
       browser E2E tests.
-
-## Clarifications / not yet finalized
-
-- Exact recurring-task implementation: one resettable task (preferred for MVP), with no separate SQL history; distinct
-  completed files remain an alternative.
-- Full resource content model, archive defaults per type, and list of initially implemented entity types.
-- Encryption/key lifecycle, private-content indexing, and delegated-access implementation details.
-- Default home page and final purpose-built page compositions.
-- Exact reminder defaults, thresholds, access-token policies and initial calendar provider.
-- Detailed Full Focus System, Team Management and other future integrations.

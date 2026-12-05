@@ -1,0 +1,42 @@
+# Production-style baseline. Run from the repository root: `docker compose -f deploy/compose.yaml up --build`.
+# The development auth bypass is intentionally absent: the backend denies API requests until Cloudflare Access
+# verification exists (planned for M4). The tunnel service is a stub that only starts with `--profile tunnel`.
+name: toc
+
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    restart: unless-stopped
+    environment:
+      TOC_ENV: production
+    volumes:
+      # Durable user content lives outside the container and is what backups must cover.
+      - ${TOC_DATA_DIR:-../data}:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/openapi.json"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # Bound to localhost only; public access is exclusively through the Cloudflare tunnel.
+      - "127.0.0.1:8080:80"
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest # TODO(M4): pin a released version
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-} # set in an untracked .env, never commit
+    depends_on:
+      - frontend

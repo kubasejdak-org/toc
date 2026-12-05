@@ -1,63 +1,138 @@
-# Personal Workspace — Project Specification
+# TOC
 
-**Status:** Draft documentation package, 2026-11-10. This folder contains specifications and working agreements, **not a
-functioning application**.
+TOC is a single-user, self-hosted application replacing selected Notion workflows. It keeps content in portable
+Markdown/YAML files and is meant for desktop, tablet and phone. It runs on a Linux server with Docker Compose.
 
-A single-user self-hosted workspace replacing selected Notion workflows, with files-first user-owned Markdown/YAML
-content, portable attachments and a purpose-built responsive UI. **First functional increment:** Inbox, basic Notes and
-Tasks, global Scratchpad.
+Main features of the first release (planned):
 
-## Start here
+- **capture**: quick Inbox capture that can later be turned into notes and tasks,
+- **notes and tasks**: basic visual note editing and a task lifecycle with priorities and dates,
+- **scratchpad**: one global page for unstructured content,
+- **search**: full-text search with matching excerpts.
 
-1. **For the product owner:** review [`docs/product/requirements.md`](docs/product/requirements.md), then
-   [`docs/product/roadmap.md`](docs/product/roadmap.md). Mark ambiguous or missing behavior; checkboxes indicate
-   _implemented and verified_, not _approved_.
-2. **For an agent:** read [`AGENTS.md`](AGENTS.md) before modifying any file. It is the navigation and maintenance
-   contract.
-3. **For architecture review:** read [`docs/architecture/overview.md`](docs/architecture/overview.md),
-   [`docs/architecture/domain-model.md`](docs/architecture/domain-model.md) and the
-   [`ADR index`](docs/architecture/decisions.md).
-4. **For implementation:** read [`docs/implementation/mvp-plan.md`](docs/implementation/mvp-plan.md), then start with
-   milestone M0 after owner approval.
+**Status:** project skeleton only (Milestone 0); none of the features above exist yet. See
+[`docs/development-plan.md`](docs/development-plan.md).
 
-## Documentation map
+> [!IMPORTANT]
+>
+> Development happens in the devcontainer, which requires Docker on the host.
 
-| File                                                                     | Responsibility                                                                                                                                                         |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`AGENTS.md`](AGENTS.md)                                                 | AI-agent reading order, workflow, documentation and testing obligations                                                                                                |
-| [`CHANGELOG.md`](CHANGELOG.md)                                           | User-visible implemented changes                                                                                                                                       |
-| [`docs/product/vision.md`](docs/product/vision.md)                       | Purpose, success and non-goals                                                                                                                                         |
-| [`docs/product/requirements.md`](docs/product/requirements.md)           | Functional/non-functional/technical requirements, grouped per [requirements skill](https://github.com/kubasejdak-org/dotfiles-ai/tree/main/claude/skills/requirements) |
-| [`docs/product/roadmap.md`](docs/product/roadmap.md)                     | MVP/deferred scope and release phases                                                                                                                                  |
-| [`docs/architecture/overview.md`](docs/architecture/overview.md)         | Current design and technical boundaries                                                                                                                                |
-| [`docs/architecture/domain-model.md`](docs/architecture/domain-model.md) | Entities, relations, deletion, storage naming                                                                                                                          |
-| [`docs/architecture/decisions.md`](docs/architecture/decisions.md)       | ADR log: consequential decisions, rationale and trade-offs                                                                                                             |
-| [`docs/ui/README.md`](docs/ui/README.md)                                 | UX, editor and responsive interaction guidelines                                                                                                                       |
-| [`docs/implementation/mvp-plan.md`](docs/implementation/mvp-plan.md)     | Incremental milestones and acceptance checks                                                                                                                           |
-| [`docs/engineering/documentation.md`](docs/engineering/documentation.md) | How documents evolve without duplication                                                                                                                               |
+## Architecture
 
-## Planned technology (not yet scaffolded)
+### Components
 
-GitHub monorepo; one devcontainer for Python/uv and Node/npm; FastAPI REST; React/TypeScript/Vite/shadcn/ui;
-Markdown/YAML file store and SQLite indexing; Docker Compose deployment on Linux; Cloudflare Access/Tunnel; GitHub
-Actions (pytest, Vitest and Playwright), GHCR, manual release.
+- **`backend`**: FastAPI REST API under `/api`. Currently provides the health endpoint and the authorization boundary.
+- **`frontend`**: React single-page application. Currently a shell page showing the backend status.
+- **`e2e`**: Playwright browser tests on desktop and mobile viewports.
+- **`deploy`**: production images (backend, and nginx serving the frontend) with a Compose stack.
 
-**No run/test/deploy commands exist yet**. They must be documented here when M0 scaffolding implements them. Do not use
-the development auth bypass in a production deployment.
+The target design, including the file store and index, is in [`docs/architecture.md`](docs/architecture.md).
 
-## Review workflow and next step
+### Technologies
 
-1. Review/annotate product requirements for completeness and acceptance clarity; prioritize
-   Inbox/Notes/Tasks/Scratchpad.
-2. Review architecture model and ADR choices; resolve MVP-blocking questions.
-3. Approve M0 milestone; coding agent scaffolds repository and adds verified development commands and CI.
-4. Continue one vertical slice at a time, updating requirements/ADRs/README/changelog as outlined in `AGENTS.md`.
+- **Languages**: Python 3.14 (minimum 3.13), TypeScript
+- **Backend**: FastAPI, managed with uv
+- **Frontend**: React, Vite, Tailwind CSS, shadcn/ui, TanStack Query, React Router; Node.js 22 and npm
+- **Command runner**: just
+- **Testing**: pytest, Vitest, React Testing Library, Playwright
+- **Static analysis**: Ruff, mypy, oxlint, TypeScript, Prettier
+- **CI**: GitHub Actions
 
-Unresolved design issues are documented in the existing requirements, roadmap, UI guide, implementation plan and
-architecture overview. Do **not** treat a draft as implicit approval to implement all future functionality.
+### Repository Structure
 
-## Additional planned capabilities
+```bash
+toc/
+├── .devcontainer/      # Development container definition
+├── .github/workflows/  # CI: lint, tests, E2E and image builds (no publishing yet)
+├── backend/            # FastAPI application, pytest tests, uv project
+│   ├── src/toc/        # Application package
+│   └── tests/          # Backend tests
+├── deploy/             # Production Dockerfiles, nginx config and compose.yaml
+├── docs/               # Requirements, architecture, domain model, UX, decisions, plan
+├── e2e/                # Playwright browser tests (desktop and mobile viewports)
+├── frontend/           # React + TypeScript + Vite + shadcn/ui application, Vitest tests
+├── AGENTS.md           # Instructions for AI agents
+├── CHANGELOG.md        # User-facing changes per release
+└── justfile            # Command recipes (setup, dev, check, compose-up, ...)
+```
 
-- Global full-text search with matching excerpts is part of the MVP.
-- Future task integration may explicitly delegate work to an external Software Factory; this is not part of the initial
-  MVP.
+### Documentation
+
+- [`docs/requirements.md`](docs/requirements.md): **what** the product must do.
+- [`docs/architecture.md`](docs/architecture.md): **how** it is built.
+- [`docs/domain-model.md`](docs/domain-model.md): entities, storage and invariants.
+- [`docs/ux.md`](docs/ux.md): UI behavior and presentation.
+- [`docs/decisions.md`](docs/decisions.md): significant decisions and rationale.
+- [`docs/development-plan.md`](docs/development-plan.md): milestones and open questions.
+- [`CHANGELOG.md`](CHANGELOG.md): user-facing changes.
+- [`AGENTS.md`](AGENTS.md): working rules for coding agents.
+
+## Usage
+
+Start the production-style stack and open <http://localhost:8080>:
+
+```sh
+just compose-up     # build and run in the foreground
+just compose-down   # stop and remove the containers
+```
+
+> [!NOTE]
+>
+> Cloudflare Access verification is not implemented yet (Milestone 4). Until then the production stack denies every API
+> request, so the UI shows "Backend unavailable".
+
+### Configuration
+
+| Variable                  | Used by | Purpose                                                  | Default                               |
+| ------------------------- | ------- | -------------------------------------------------------- | ------------------------------------- |
+| `TOC_ENV`                 | backend | `development`, `test` or `production`                    | `production`                          |
+| `TOC_WORKSPACE_DIR`       | backend | Directory of user content (not written yet)              | `workspace`; `/data` in the image     |
+| `TOC_DEV_AUTH_BYPASS`     | backend | Allow requests without authentication (development only) | `false`                               |
+| `TOC_BACKEND_URL`         | Vite    | Backend that the development server proxies `/api` to    | `http://localhost:8000`               |
+| `TOC_DATA_DIR`            | Compose | Host directory mounted as `/data`                        | `data/` in the repository             |
+| `CLOUDFLARE_TUNNEL_TOKEN` | Compose | Token of the optional `cloudflared` service              | empty; keep it in an untracked `.env` |
+
+A relative `TOC_DATA_DIR` is resolved against `deploy/`, and Compose reads `.env` from the same directory. The
+`cloudflared` service is a stub that starts only with `--profile tunnel`.
+
+> [!IMPORTANT]
+>
+> The authentication bypass is accepted only when `TOC_ENV` is `development` or `test`. The backend refuses to start
+> with it in production.
+
+## Development
+
+Open the repository in the devcontainer (VS Code: _Reopen in Container_); `just setup` runs automatically. The
+devcontainer extends the `kubasejdak/python:3.14-26.04` image.
+
+### Commands
+
+- **Install dependencies**: `just setup`
+- **Run with hot reload**: `just dev` (backend on `:8000`, UI on <http://localhost:5173>, authentication bypass enabled)
+- **Debug the backend**: `just dev-backend-debug`, then use the _Attach to backend (debugpy)_ launch configuration
+- **Run tests**: `just test` (pytest and Vitest)
+- **Run browser tests**: `just e2e` (starts its own backend and Vite)
+- **Run linters**: `just lint`
+- **Reformat code**: `just format`
+- **Run everything**: `just check` (lint, tests and browser tests)
+- **Build images**: `just docker-build`
+
+### Code Quality
+
+- **Formatting**: Ruff for Python and Prettier for everything it supports, both with 120-character lines
+- **Static analysis**: Ruff lint, strict mypy, oxlint and the TypeScript compiler
+- **Tests**: backend, frontend component and browser tests
+- **CI**: all of the above plus production image builds on pull requests and `main`
+
+### Important Notes
+
+1. **Structure**: backend code lives in the `toc` package under `backend/src/`. Frontend code is in `frontend/src/`,
+   with pages in `pages/`, API calls in `api/` and shadcn/ui components in `components/ui/`; import them via `@/`.
+2. **Authorization**: add API routes to the router that depends on `require_owner`, so they are protected by default.
+   Production must never get an unauthenticated shortcut.
+3. **Testing**: add tests with every change. Backend tests are in `backend/tests/`, component tests sit next to their
+   component as `*.test.tsx`, and browser tests are in `e2e/tests/`.
+4. **Dependencies**: managed with uv and npm; commit `uv.lock` and every `package-lock.json`. The Playwright version in
+   `.devcontainer/Dockerfile` must match the one in `e2e/package.json`.
+5. **User data**: `workspace/`, `data/` and `.env` files are git-ignored. Never commit them.
+6. **Documentation**: update the affected documents in the same change, as described in [`AGENTS.md`](AGENTS.md).
