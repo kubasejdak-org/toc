@@ -23,7 +23,8 @@ dev:
 
 # Run the backend with the debugpy listener on port 5678 (attach from VS Code).
 dev-backend-debug:
-    cd backend && TOC_ENV=development TOC_DEV_AUTH_BYPASS=true uv run python -m debugpy --listen 0.0.0.0:5678 \
+    cd backend && TOC_ENV=development TOC_DEV_AUTH_BYPASS=true TOC_WORKSPACE_DIR="${TOC_WORKSPACE_DIR:-../workspace}" \
+        uv run python -m debugpy --listen 0.0.0.0:5678 \
         -m uvicorn toc.main:app_factory --factory --reload --host 0.0.0.0 --port 8000
 
 lint: lint-backend lint-frontend lint-docs
@@ -64,6 +65,7 @@ docker-build:
 
 # Start the production-style stack locally (UI on http://localhost:8080).
 compose-up:
+    mkdir -p data
     docker compose -f deploy/compose.yaml up --build
 
 compose-down:

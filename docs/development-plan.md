@@ -14,7 +14,7 @@ The agent must not continue to the next milestone automatically.
 
 ## Milestone 0 — Project Skeleton
 
-**Status:** implemented 2026-11-22, awaiting review.
+**Status:** done, merged 2026-12-05.
 
 ### Goal
 
@@ -32,9 +32,11 @@ Python breakpoint stops; a browser smoke test passes locally and in CI.
 ### Verification
 
 Verified: `just check` in a container built from the devcontainer image; `docker compose` build and run with health
-check. Not yet verified: breakpoint stop and hot reload in an opened devcontainer, and the CI run.
+check, and CI on `main`. Not yet verified: breakpoint stop and hot reload in an opened devcontainer.
 
 ## Milestone 1 — File Store and API Foundations
+
+**Status:** implemented 2026-12-06, awaiting review.
 
 ### Goal
 
@@ -43,7 +45,8 @@ Durable, safe storage behind an API.
 ### Scope
 
 Typed model registry and validation, UUID-named Markdown with frontmatter, revision checks, atomic writes, SQLite index
-and rebuild, error handling, basic authorization boundary.
+and rebuild, `schema_version` with the migration runner and its snapshot (D-012), error handling, basic authorization
+boundary.
 
 ### Expected Result
 
@@ -51,6 +54,12 @@ and rebuild, error handling, basic authorization boundary.
 - Changing its title keeps the filename; rebuilding the index returns equivalent content.
 - A stale revision is rejected without data loss.
 - An index or interrupted-save fault is detected and recoverable.
+- A test-only migration upgrades old files after taking a snapshot; files from a newer version stay unchanged.
+
+### Not Included
+
+Only the Note type is registered. Relationships and their reference checks arrive with the types that need them
+(Milestone 3), periodic verification and full-text search with Milestone 4.
 
 ## Milestone 2 — Capture and Scratchpad
 
@@ -99,7 +108,8 @@ A usable, deployed MVP.
 ### Scope
 
 Full-text search with excerpts across implemented types, relationship browsing, responsive navigation and PWA, conflict
-resolution UI, Cloudflare Access/Tunnel guide, token verification, release workflow, backup/restore checklist.
+resolution UI, Cloudflare Access/Tunnel guide, token verification, release workflow, backup/restore checklist, periodic
+consistency verification.
 
 ### Expected Result
 
@@ -125,7 +135,6 @@ resolution UI, Cloudflare Access/Tunnel guide, token verification, release workf
 
 | Question                                                  | Decide before                |
 | --------------------------------------------------------- | ---------------------------- |
-| Data schema migration rules and backup snapshot process   | Milestone 1                  |
 | Retry behavior after partial promotion                    | Milestone 2                  |
 | Editor engine and supported Markdown dialect              | Milestone 3                  |
 | Home page, layouts and mobile navigation                  | After the first working UI   |

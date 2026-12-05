@@ -10,7 +10,7 @@ Main features of the first release (planned):
 - **scratchpad**: one global page for unstructured content,
 - **search**: full-text search with matching excerpts.
 
-**Status:** project skeleton only (Milestone 0); none of the features above exist yet. See
+**Status:** the file store and notes API exist (Milestone 1); none of the features above are usable in the UI yet. See
 [`docs/development-plan.md`](docs/development-plan.md).
 
 > [!IMPORTANT]
@@ -21,12 +21,13 @@ Main features of the first release (planned):
 
 ### Components
 
-- **`backend`**: FastAPI REST API under `/api`. Currently provides the health endpoint and the authorization boundary.
+- **`backend`**: FastAPI REST API under `/api`. Currently provides note storage, index maintenance, the health endpoint
+  and the authorization boundary.
 - **`frontend`**: React single-page application. Currently a shell page showing the backend status.
 - **`e2e`**: Playwright browser tests on desktop and mobile viewports.
 - **`deploy`**: production images (backend, and nginx serving the frontend) with a Compose stack.
 
-The target design, including the file store and index, is in [`docs/architecture.md`](docs/architecture.md).
+The target design is in [`docs/architecture.md`](docs/architecture.md).
 
 ### Technologies
 
@@ -72,7 +73,7 @@ toc/
 Start the production-style stack and open <http://localhost:8080>:
 
 ```sh
-just compose-up     # build and run in the foreground
+just compose-up     # create data/, then build and run in the foreground
 just compose-down   # stop and remove the containers
 ```
 
@@ -81,19 +82,35 @@ just compose-down   # stop and remove the containers
 > Cloudflare Access verification is not implemented yet (Milestone 4). Until then the production stack denies every API
 > request, so the UI shows "Backend unavailable".
 
+### Workspace
+
+At startup the backend upgrades content in an older data format and rebuilds the index in `.index/`. Before an upgrade
+it copies the Markdown and YAML files to `.snapshots/<timestamp>/`; delete old snapshots yourself. To roll back, stop
+the application, copy a snapshot's files back and run the previous version.
+
+`GET /api/maintenance/verify` lists unusable files, leftovers of interrupted saves and index differences.
+`POST /api/maintenance/rebuild` rebuilds the index, for example after editing files by hand. The API is described at
+`/api/docs`.
+
+> [!NOTE]
+>
+> Saving a note keeps frontmatter fields you added by hand, but not YAML comments or formatting. Run only one backend
+> process per workspace.
+
 ### Configuration
 
 | Variable                  | Used by | Purpose                                                  | Default                               |
 | ------------------------- | ------- | -------------------------------------------------------- | ------------------------------------- |
 | `TOC_ENV`                 | backend | `development`, `test` or `production`                    | `production`                          |
-| `TOC_WORKSPACE_DIR`       | backend | Directory of user content (not written yet)              | `workspace`; `/data` in the image     |
+| `TOC_WORKSPACE_DIR`       | backend | Directory of user content and the index                  | `workspace`; `/data` in the image     |
 | `TOC_DEV_AUTH_BYPASS`     | backend | Allow requests without authentication (development only) | `false`                               |
 | `TOC_BACKEND_URL`         | Vite    | Backend that the development server proxies `/api` to    | `http://localhost:8000`               |
 | `TOC_DATA_DIR`            | Compose | Host directory mounted as `/data`                        | `data/` in the repository             |
 | `CLOUDFLARE_TUNNEL_TOKEN` | Compose | Token of the optional `cloudflared` service              | empty; keep it in an untracked `.env` |
 
 A relative `TOC_DATA_DIR` is resolved against `deploy/`, and Compose reads `.env` from the same directory. The
-`cloudflared` service is a stub that starts only with `--profile tunnel`.
+`cloudflared` service is a stub that starts only with `--profile tunnel`. A custom `TOC_DATA_DIR` must exist and be
+writable by user ID 1000 before the stack starts.
 
 > [!IMPORTANT]
 >
