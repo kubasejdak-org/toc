@@ -114,3 +114,14 @@ A change is complete when the behavior is implemented, relevant checks pass, aut
 handled and the affected documentation is updated.
 
 Report what changed, what was tested (never claim unrun tests passed), what was not verified and what is still open.
+
+## Leave It Ready to Verify
+
+When finishing work, leave the system running and rebuilt, so the owner can check the result immediately:
+
+- Restart or rebuild every component the change affects: dev servers, devcontainer environment, or Compose images for
+  changes to `deploy/`.
+- Run it where the owner works: in the running devcontainer if there is one, otherwise on the host. Stop only processes
+  you started yourself.
+- End the report with the URL to open and what to look at. Say so if something cannot be shown yet or a step is left to
+  the owner, such as rebuilding the devcontainer.
