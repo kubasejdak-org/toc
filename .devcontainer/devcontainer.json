@@ -8,7 +8,8 @@
     "5678": { "label": "debugpy" }
   },
   "containerEnv": {
-    "TOC_WORKSPACE_DIR": "/workspaces/toc/workspace"
+    "TOC_WORKSPACE_DIR": "/workspaces/toc/workspace",
+    "UV_PROJECT_ENVIRONMENT": "/home/ubuntu/.venvs/toc"
   },
   "postCreateCommand": "just setup",
   "customizations": {
@@ -23,7 +24,7 @@
         "ms-playwright.playwright"
       ],
       "settings": {
-        "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv/bin/python"
+        "python.defaultInterpreterPath": "/home/ubuntu/.venvs/toc/bin/python"
       }
     }
   }
