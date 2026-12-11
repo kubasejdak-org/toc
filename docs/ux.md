@@ -33,3 +33,11 @@ reusable primitives.
 
 Mobile layouts are designed for the phone, not shrunk from desktop. The PWA is online only. The mobile navigation
 pattern is open.
+
+## 6. Inbox and Scratchpad
+
+- Inbox has a capture box, a quick-add row for a task or note, and one list of items awaiting review. Each item has a
+  text label for its type. Items expand in place to edit, delete or, for captures, promote into several items.
+- A failed capture or promotion keeps the typed text and the panel open, with an error message.
+- Scratchpad states are shown as text with a symbol: saved, unsaved, saving, not saved (retrying) and changed elsewhere.
+- Navigation is a bottom bar on phones and a top bar from tablet width.

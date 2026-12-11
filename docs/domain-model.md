@@ -39,6 +39,13 @@
 - `archived`, `private`: independent flags.
 - Checklist items in the body are not child tasks.
 
+## 3a. Inbox and Scratchpad
+
+- A capture has no title; its first line stands in for one. Frontmatter holds the pending promotion, if any.
+- An item is in Inbox when it is a capture, a task with status `inbox`, or a note with `inbox: true`.
+- The Scratchpad is `scratchpad.md` with a UUID created on first save. Without the file it reads as empty, and the first
+  write must say it expects the document not to exist.
+
 ## 4. Relationships
 
 Proposed ownership, to be confirmed when each type is implemented:
@@ -92,8 +99,10 @@ Every Markdown and YAML content file records an integer `schema_version`. Migrat
 
 1. The capture stays intact during conversion.
 2. The user chooses target types and edits their fields.
-3. New objects get new UUIDs and are validated and saved.
+3. New objects get new UUIDs and are validated and saved. The UUIDs are recorded in the capture first, so a retry after
+   a partial failure reuses them and never overwrites an existing object (D-013).
 4. The capture is removed only after all of them succeeded (or kept if the UI offers it).
+5. New objects start in Inbox for review.
 
 ### Deletion and archive
 

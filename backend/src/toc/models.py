@@ -1,7 +1,8 @@
 """Typed object models and the registry describing where each type is stored."""
 
 from dataclasses import dataclass
-from typing import Annotated, Any
+from enum import StrEnum
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
@@ -29,8 +30,49 @@ class ObjectMeta(BaseModel):
     updated_at: AwareDatetime
 
 
+class TaskStatus(StrEnum):
+    INBOX = "inbox"
+    TO_REFINE = "to_refine"
+    BACKLOG = "backlog"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+
+
+class Priority(StrEnum):
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+Text = Annotated[str, AfterValidator(_encodable)]
+TargetType = Literal["note", "task"]
+
+
+class PlannedTarget(BaseModel):
+    """An object a capture is being promoted into. Its id is fixed on the first attempt so that a retry is safe."""
+
+    id: UUID
+    type: TargetType
+
+
 class NoteMeta(ObjectMeta):
     title: Title
+    inbox: bool = False
+
+
+class TaskMeta(ObjectMeta):
+    title: Title
+    status: TaskStatus = TaskStatus.INBOX
+    priority: Priority = Priority.NORMAL
+
+
+class CaptureMeta(ObjectMeta):
+    promotion: list[PlannedTarget] | None = None
+
+
+class ScratchpadMeta(ObjectMeta):
+    pass
 
 
 class NoteInput(BaseModel):
@@ -39,24 +81,87 @@ class NoteInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Title
-    body: Annotated[str, AfterValidator(_encodable)] = ""
+    body: Text = ""
+    inbox: bool = False
 
 
-class Note(BaseModel):
+class TaskInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title
+    body: Text = ""
+    status: TaskStatus = TaskStatus.INBOX
+    priority: Priority = Priority.NORMAL
+
+
+class CaptureInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1), AfterValidator(_encodable)]
+
+
+class ScratchpadInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: Text
+
+
+class PromotionTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: TargetType
+    title: Title
+    body: Text = ""
+
+
+class PromotionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    targets: Annotated[list[PromotionTarget], Field(min_length=1, max_length=20)]
+
+
+class Stamped(BaseModel):
     id: UUID
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    revision: str
+
+
+class Note(Stamped):
     title: str
     body: str
-    created_at: AwareDatetime
-    updated_at: AwareDatetime
-    revision: str
+    inbox: bool
 
 
-class NoteSummary(BaseModel):
-    id: UUID
+class NoteSummary(Stamped):
     title: str
-    created_at: AwareDatetime
-    updated_at: AwareDatetime
+
+
+class Task(Stamped):
+    title: str
+    body: str
+    status: TaskStatus
+    priority: Priority
+
+
+class Capture(Stamped):
+    body: str
+
+
+class Scratchpad(BaseModel):
+    body: str
+    updated_at: AwareDatetime | None
     revision: str
+
+
+class InboxItem(Stamped):
+    type: str
+    title: str
+
+
+class Promoted(BaseModel):
+    id: UUID
+    type: TargetType
 
 
 @dataclass(frozen=True)
@@ -70,5 +175,7 @@ class ObjectType:
 
 
 NOTE = ObjectType(name="note", directory="notes", meta_model=NoteMeta)
+TASK = ObjectType(name="task", directory="tasks", meta_model=TaskMeta)
+CAPTURE = ObjectType(name="capture", directory="inbox", meta_model=CaptureMeta)
 
-REGISTRY: tuple[ObjectType, ...] = (NOTE,)
+REGISTRY: tuple[ObjectType, ...] = (NOTE, TASK, CAPTURE)

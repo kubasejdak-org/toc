@@ -62,7 +62,9 @@ flowchart LR
   detected too. A stale request returns 412 with the current revision and never overwrites.
 - Writes are serialised within one backend process; run only one per workspace.
 - Unusable files are reported and never rewritten. Unknown frontmatter fields are preserved.
-- Autosave is debounced with visible status; browser drafts survive conflict errors.
+- Autosave is debounced with visible status; browser drafts survive conflict errors. The Scratchpad keeps its draft in
+  browser storage until saved, retries after failures and on reconnect, and stops on a conflict until the user chooses.
+- A failed promotion returns 500 with the capture's current revision, so the client can retry.
 
 ## 7. User Interface
 

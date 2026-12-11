@@ -3,18 +3,55 @@
 import logging
 import sqlite3
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ValidationError
 
 from toc import files, migrations
-from toc.errors import InvalidFileError, NotFoundError, StaleRevisionError
+from toc.errors import (
+    InvalidFileError,
+    NotFoundError,
+    PromotionIncompleteError,
+    PromotionMismatchError,
+    StaleRevisionError,
+)
 from toc.index import Index, IndexEntry
-from toc.models import NOTE, REGISTRY, Note, NoteInput, NoteMeta, NoteSummary, ObjectType
+from toc.models import (
+    CAPTURE,
+    NOTE,
+    REGISTRY,
+    TASK,
+    Capture,
+    CaptureInput,
+    CaptureMeta,
+    InboxItem,
+    Note,
+    NoteInput,
+    NoteMeta,
+    NoteSummary,
+    ObjectMeta,
+    ObjectType,
+    PlannedTarget,
+    Promoted,
+    PromotionInput,
+    Scratchpad,
+    ScratchpadInput,
+    ScratchpadMeta,
+    Task,
+    TaskInput,
+    TaskMeta,
+    TaskStatus,
+)
 
 logger = logging.getLogger(__name__)
+
+SCRATCHPAD_FILE = "scratchpad.md"
+NEW_REVISION = "new"
+CAPTURE_TITLE_LENGTH = 80
 
 
 class Problem(BaseModel):
@@ -26,16 +63,42 @@ class Report(BaseModel):
     problems: list[Problem]
 
 
-def _entry(object_type: ObjectType, meta: NoteMeta, revision: str) -> IndexEntry:
+def _title_of(meta: ObjectMeta, body: str) -> str:
+    if isinstance(meta, NoteMeta | TaskMeta):
+        return meta.title
+    # A capture has no title of its own: its first non-empty line stands in for one.
+    first = next((line.strip() for line in body.splitlines() if line.strip()), "")
+    return first[:CAPTURE_TITLE_LENGTH]
+
+
+def _in_inbox(meta: ObjectMeta) -> bool:
+    if isinstance(meta, NoteMeta):
+        return meta.inbox
+    if isinstance(meta, TaskMeta):
+        return meta.status == TaskStatus.INBOX
+    return isinstance(meta, CaptureMeta)
+
+
+def _entry(object_type: ObjectType, meta: ObjectMeta, body: str, revision: str) -> IndexEntry:
     # Timestamps are normalised to UTC so that the index sorts them correctly.
     return IndexEntry(
         id=str(meta.id),
         type=object_type.name,
-        title=meta.title,
+        title=_title_of(meta, body),
         created_at=meta.created_at.astimezone(UTC).isoformat(),
         updated_at=meta.updated_at.astimezone(UTC).isoformat(),
         revision=revision,
+        in_inbox=_in_inbox(meta),
     )
+
+
+def _frontmatter(meta: ObjectMeta) -> dict[str, Any]:
+    """YAML-safe values, with timestamps kept as native YAML timestamps."""
+    return meta.model_dump(mode="json") | {"created_at": meta.created_at, "updated_at": meta.updated_at}
+
+
+def _output[M: BaseModel](model: type[M], meta: ObjectMeta, body: str, revision: str) -> M:
+    return model.model_validate({**meta.model_dump(), "body": body, "revision": revision})
 
 
 class Store:
@@ -59,7 +122,9 @@ class Store:
     def _path(self, object_type: ObjectType, object_id: UUID) -> Path:
         return self.workspace / object_type.directory / f"{object_id}.md"
 
-    def _parse(self, object_type: ObjectType, path: Path, data: bytes) -> tuple[NoteMeta, str]:
+    def _parse_meta(
+        self, validate: Callable[[dict[str, Any]], ObjectMeta], path: Path, data: bytes
+    ) -> tuple[ObjectMeta, str]:
         raw, body = files.parse_markdown(data)
         version = raw.get("schema_version")
         if type(version) is int and version > migrations.CURRENT_SCHEMA_VERSION:
@@ -67,91 +132,219 @@ class Store:
         if type(version) is int and 1 <= version < migrations.CURRENT_SCHEMA_VERSION:
             raise InvalidFileError("older data format; restart the application to migrate it")
         try:
-            meta = object_type.validate(raw)
+            meta = validate(raw)
         except ValidationError as error:
             raise InvalidFileError(files.describe_validation_error(error)) from None
-        if path.name != f"{meta.id}.md":
-            raise InvalidFileError("id does not match the filename")
-        assert isinstance(meta, NoteMeta)  # The only registered type so far.
         return meta, body
 
-    def _read(self, object_id: UUID) -> tuple[NoteMeta, str, str]:
-        path = self._path(NOTE, object_id)
+    def _parse(self, object_type: ObjectType, path: Path, data: bytes) -> tuple[ObjectMeta, str]:
+        meta, body = self._parse_meta(object_type.validate, path, data)
+        if path.name != f"{meta.id}.md":
+            raise InvalidFileError("id does not match the filename")
+        return meta, body
+
+    def _read(self, object_type: ObjectType, object_id: UUID) -> tuple[ObjectMeta, str, str]:
+        path = self._path(object_type, object_id)
         try:
             data = path.read_bytes()
         except FileNotFoundError:
-            raise NotFoundError("No such note") from None
-        meta, body = self._parse(NOTE, path, data)
+            raise NotFoundError(f"No such {object_type.name}") from None
+        meta, body = self._parse(object_type, path, data)
         return meta, body, files.revision_of(data)
 
-    def _write(self, meta: NoteMeta, body: str) -> Note:
-        data = files.render_markdown(meta.model_dump(mode="python") | {"id": str(meta.id)}, body)
-        files.atomic_write(self._path(NOTE, meta.id), data)
+    def _write(self, object_type: ObjectType, meta: ObjectMeta, body: str) -> str:
+        """Save the file, then update the index. Returns the new revision."""
+        data = files.render_markdown(_frontmatter(meta), body)
+        files.atomic_write(self._path(object_type, meta.id), data)
         revision = files.revision_of(data)
         # The file is already saved, so an index failure must not turn this into a failed request.
         try:
-            self.index.upsert(_entry(NOTE, meta, revision))
+            self.index.upsert(_entry(object_type, meta, body, revision))
         except sqlite3.Error:
             self._mark_index_stale()
-        return self._note(meta, body, revision)
+        return revision
 
     def _mark_index_stale(self) -> None:
         logger.exception("Index update failed; it will be rebuilt before it is next used")
         self._index_stale = True
 
-    @staticmethod
-    def _note(meta: NoteMeta, body: str, revision: str) -> Note:
-        return Note(
-            id=meta.id,
-            title=meta.title,
-            body=body,
-            created_at=meta.created_at,
-            updated_at=meta.updated_at,
-            revision=revision,
+    def _create(
+        self, object_type: ObjectType, fields: dict[str, Any], body: str, object_id: UUID | None = None
+    ) -> tuple[ObjectMeta, str, str]:
+        now = datetime.now(UTC)
+        meta = object_type.validate(
+            {
+                "id": object_id or uuid4(),
+                "schema_version": migrations.CURRENT_SCHEMA_VERSION,
+                "created_at": now,
+                "updated_at": now,
+                **fields,
+            }
         )
+        with self._lock:
+            return meta, body, self._write(object_type, meta, body)
+
+    def _update(
+        self, object_type: ObjectType, object_id: UUID, revision: str, fields: dict[str, Any], body: str
+    ) -> tuple[ObjectMeta, str, str]:
+        with self._lock:
+            meta, _, current = self._read(object_type, object_id)
+            if current != revision:
+                raise StaleRevisionError(current)
+            updated = meta.model_copy(update={**fields, "updated_at": datetime.now(UTC)})
+            return updated, body, self._write(object_type, updated, body)
+
+    def _delete(self, object_type: ObjectType, object_id: UUID, revision: str) -> None:
+        with self._lock:
+            _, _, current = self._read(object_type, object_id)
+            if current != revision:
+                raise StaleRevisionError(current)
+            self._remove(object_type, object_id)
+
+    def _remove(self, object_type: ObjectType, object_id: UUID) -> None:
+        files.delete_file(self._path(object_type, object_id))
+        try:
+            self.index.remove(object_type.name, str(object_id))
+        except sqlite3.Error:
+            self._mark_index_stale()
 
     # Notes
 
     def create_note(self, content: NoteInput) -> Note:
-        now = datetime.now(UTC)
-        meta = NoteMeta(
-            id=uuid4(),
-            schema_version=migrations.CURRENT_SCHEMA_VERSION,
-            created_at=now,
-            updated_at=now,
-            title=content.title,
-        )
-        with self._lock:
-            return self._write(meta, content.body)
+        return _output(Note, *self._create(NOTE, content.model_dump(exclude={"body"}), content.body))
 
     def get_note(self, object_id: UUID) -> Note:
-        return self._note(*self._read(object_id))
+        return _output(Note, *self._read(NOTE, object_id))
 
     def list_notes(self) -> list[NoteSummary]:
+        return [NoteSummary.model_validate(entry, from_attributes=True) for entry in self._entries(NOTE.name)]
+
+    def update_note(self, object_id: UUID, content: NoteInput, revision: str) -> Note:
+        updated = self._update(NOTE, object_id, revision, content.model_dump(exclude={"body"}), content.body)
+        return _output(Note, *updated)
+
+    def delete_note(self, object_id: UUID, revision: str) -> None:
+        self._delete(NOTE, object_id, revision)
+
+    # Tasks
+
+    def create_task(self, content: TaskInput) -> Task:
+        return _output(Task, *self._create(TASK, content.model_dump(exclude={"body"}), content.body))
+
+    def get_task(self, object_id: UUID) -> Task:
+        return _output(Task, *self._read(TASK, object_id))
+
+    def update_task(self, object_id: UUID, content: TaskInput, revision: str) -> Task:
+        updated = self._update(TASK, object_id, revision, content.model_dump(exclude={"body"}), content.body)
+        return _output(Task, *updated)
+
+    def delete_task(self, object_id: UUID, revision: str) -> None:
+        self._delete(TASK, object_id, revision)
+
+    # Inbox
+
+    def _entries(self, type_name: str | None = None, *, inbox_only: bool = False) -> list[IndexEntry]:
         with self._lock:
             if self._index_stale:
                 self.rebuild()
-            entries = self.index.entries(NOTE.name)
-        return [NoteSummary.model_validate(entry, from_attributes=True) for entry in entries]
+            return self.index.entries(type_name, inbox_only=inbox_only)
 
-    def update_note(self, object_id: UUID, content: NoteInput, revision: str) -> Note:
+    def list_inbox(self) -> list[InboxItem]:
+        return [InboxItem.model_validate(entry, from_attributes=True) for entry in self._entries(inbox_only=True)]
+
+    def create_capture(self, content: CaptureInput) -> Capture:
+        return _output(Capture, *self._create(CAPTURE, {}, content.body))
+
+    def get_capture(self, object_id: UUID) -> Capture:
+        return _output(Capture, *self._read(CAPTURE, object_id))
+
+    def update_capture(self, object_id: UUID, content: CaptureInput, revision: str) -> Capture:
+        return _output(Capture, *self._update(CAPTURE, object_id, revision, {}, content.body))
+
+    def delete_capture(self, object_id: UUID, revision: str) -> None:
+        self._delete(CAPTURE, object_id, revision)
+
+    def promote(self, object_id: UUID, content: PromotionInput, revision: str) -> list[Promoted]:
+        """Turn a capture into new objects. Safe to retry: the ids are fixed by the first attempt and never overwritten.
+
+        The capture is removed only after every target has been saved.
+        """
         with self._lock:
-            meta, _, current = self._read(object_id)
+            meta, body, current = self._read(CAPTURE, object_id)
+            assert isinstance(meta, CaptureMeta)
             if current != revision:
                 raise StaleRevisionError(current)
-            updated = meta.model_copy(update={"title": content.title, "updated_at": datetime.now(UTC)})
-            return self._write(updated, content.body)
-
-    def delete_note(self, object_id: UUID, revision: str) -> None:
-        with self._lock:
-            _, _, current = self._read(object_id)
-            if current != revision:
-                raise StaleRevisionError(current)
-            files.delete_file(self._path(NOTE, object_id))
+            if meta.promotion is None:
+                plan = [PlannedTarget(id=uuid4(), type=target.type) for target in content.targets]
+                # Recording the plan first means a retry reuses the same ids instead of creating duplicates.
+                current = self._write(CAPTURE, meta.model_copy(update={"promotion": plan}), body)
+            else:
+                plan = meta.promotion
+                if [item.type for item in plan] != [target.type for target in content.targets]:
+                    raise PromotionMismatchError(
+                        "A promotion of this capture is unfinished; retry it with the same number and types of items"
+                    )
             try:
-                self.index.remove(NOTE.name, str(object_id))
-            except sqlite3.Error:
-                self._mark_index_stale()
+                for planned, target in zip(plan, content.targets, strict=True):
+                    if self._path(NOTE if planned.type == "note" else TASK, planned.id).exists():
+                        continue  # Saved by an earlier attempt; never overwrite it.
+                    fields = (
+                        {"title": target.title, "inbox": True} if planned.type == "note" else {"title": target.title}
+                    )
+                    self._create(NOTE if planned.type == "note" else TASK, fields, target.body, planned.id)
+                self._remove(CAPTURE, object_id)
+            except OSError:
+                logger.exception("Promotion of a capture did not complete")
+                raise PromotionIncompleteError(self._current_revision(CAPTURE, object_id, current)) from None
+        return [Promoted(id=item.id, type=item.type) for item in plan]
+
+    def _current_revision(self, object_type: ObjectType, object_id: UUID, fallback: str) -> str:
+        try:
+            return files.revision_of(self._path(object_type, object_id).read_bytes())
+        except OSError:
+            return fallback
+
+    # Scratchpad
+
+    def _scratchpad_path(self) -> Path:
+        return self.workspace / SCRATCHPAD_FILE
+
+    def _read_scratchpad(self) -> tuple[ScratchpadMeta, str, str] | None:
+        path = self._scratchpad_path()
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError:
+            return None
+        meta, body = self._parse_meta(ScratchpadMeta.model_validate, path, data)
+        assert isinstance(meta, ScratchpadMeta)
+        return meta, body, files.revision_of(data)
+
+    def get_scratchpad(self) -> Scratchpad:
+        with self._lock:
+            current = self._read_scratchpad()
+        if current is None:
+            return Scratchpad(body="", updated_at=None, revision=NEW_REVISION)
+        meta, body, revision = current
+        return Scratchpad(body=body, updated_at=meta.updated_at, revision=revision)
+
+    def save_scratchpad(self, content: ScratchpadInput, revision: str) -> Scratchpad:
+        """``NEW_REVISION`` creates the document; any other revision must match the stored one."""
+        with self._lock:
+            current = self._read_scratchpad()
+            now = datetime.now(UTC)
+            if current is None:
+                if revision != NEW_REVISION:
+                    raise StaleRevisionError(NEW_REVISION)
+                meta = ScratchpadMeta(
+                    id=uuid4(), schema_version=migrations.CURRENT_SCHEMA_VERSION, created_at=now, updated_at=now
+                )
+            else:
+                if current[2] != revision:
+                    raise StaleRevisionError(current[2])
+                meta = current[0].model_copy(update={"updated_at": now})
+            data = files.render_markdown(_frontmatter(meta), content.body)
+            files.atomic_write(self._scratchpad_path(), data)
+        return Scratchpad(body=content.body, updated_at=now, revision=files.revision_of(data))
 
     # Maintenance
 
@@ -169,13 +362,13 @@ class Store:
                 continue
             try:
                 data = path.read_bytes()
-                meta, _ = self._parse(object_type, path, data)
+                meta, body = self._parse(object_type, path, data)
             except InvalidFileError as error:
                 report(path, str(error))
             except OSError as error:
                 report(path, f"cannot be read ({type(error).__name__})")
             else:
-                entries.append(_entry(object_type, meta, files.revision_of(data)))
+                entries.append(_entry(object_type, meta, body, files.revision_of(data)))
         for path in files.temporary_files(self.workspace):
             report(path, "left over from an interrupted save; check its content, then delete it")
         return entries, problems

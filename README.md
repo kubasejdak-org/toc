@@ -10,8 +10,8 @@ Main features of the first release (planned):
 - **scratchpad**: one global page for unstructured content,
 - **search**: full-text search with matching excerpts.
 
-**Status:** the file store and notes API exist (Milestone 1); none of the features above are usable in the UI yet. See
-[`docs/development-plan.md`](docs/development-plan.md).
+**Status:** Inbox capture, promotion and the Scratchpad are usable (Milestone 2); notes and tasks beyond Inbox, and
+search, are not yet. See [`docs/development-plan.md`](docs/development-plan.md).
 
 > [!IMPORTANT]
 >
@@ -21,9 +21,9 @@ Main features of the first release (planned):
 
 ### Components
 
-- **`backend`**: FastAPI REST API under `/api`. Currently provides note storage, index maintenance, the health endpoint
-  and the authorization boundary.
-- **`frontend`**: React single-page application. Currently a shell page showing the backend status.
+- **`backend`**: FastAPI REST API under `/api`. Currently provides storage for notes, tasks, captures and the
+  scratchpad, index maintenance, the health endpoint and the authorization boundary.
+- **`frontend`**: React single-page application. Currently the Inbox, the Scratchpad and a backend status page.
 - **`e2e`**: Playwright browser tests on desktop and mobile viewports.
 - **`deploy`**: production images (backend, and nginx serving the frontend) with a Compose stack.
 
