@@ -63,8 +63,8 @@ Only the Note type is registered. Relationships and their reference checks arriv
 
 ## Milestone 2 — Capture and Scratchpad
 
-**Status:** done, accepted 2026-12-11. Not yet covered: attachments and grouping or filtering the Inbox by
-category (requirements 1.1 and 1.3 stay open); the task fields beyond status and priority arrive with Milestone 3.
+**Status:** done, accepted 2026-12-11. Not yet covered: attachments and grouping or filtering the Inbox by category
+(requirements 1.1 and 1.3 stay open); the task fields beyond status and priority arrive with Milestone 3.
 
 ### Goal
 
