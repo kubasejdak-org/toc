@@ -18,13 +18,13 @@ Checked items are implemented and verified.
 
 - [ ] **1.1**: The user can quickly capture free-form text, URLs and supported attachments without choosing a final
       content category.
-- [ ] **1.2**: The user can create an already-categorized note or task directly in Inbox, with minimal mandatory fields.
+- [x] **1.2**: The user can create an already-categorized note or task directly in Inbox, with minimal mandatory fields.
 - [ ] **1.3**: Inbox displays pending captures and categorized items awaiting review, grouped or filtered by category.
-- [ ] **1.4**: The user can promote one uncategorized capture into one or more categorized items; each resulting item
+- [x] **1.4**: The user can promote one uncategorized capture into one or more categorized items; each resulting item
       has an independent identity.
     - The original capture is retained until all requested items are successfully saved; it can then be removed.
-- [ ] **1.5**: The user can revisit an Inbox item, supply missing details and remove it from Inbox.
-- [ ] **1.6**: The user has one globally accessible Scratchpad for unstructured content without mandatory classification
+- [x] **1.5**: The user can revisit an Inbox item, supply missing details and remove it from Inbox.
+- [x] **1.6**: The user has one globally accessible Scratchpad for unstructured content without mandatory classification
       or review status.
 
 ### 2. Notes and Editing

@@ -131,3 +131,16 @@ Files from a newer version are reported and left unchanged. No database migratio
 **Reason:** With one user, a forgotten manual step is a bigger risk than an automatic one that takes a snapshot first,
 and a rebuildable index (D-001) needs no migration scripts. Accepted cost: snapshots use disk space and are removed
 manually. Not chosen: a manual migration command; Alembic.
+
+## D-013 — Promotion is retried idempotently
+
+**Date:** 2026.12.11
+
+**Decision:** When a capture is promoted, the ids of the new objects are recorded in the capture before any of them is
+written. If a save fails, the capture stays and a retry reuses the recorded ids, skips objects that already exist and
+never overwrites them. The capture is removed only after all targets exist. A retry must use the same number and types
+of targets. New objects land in Inbox for review.
+
+**Reason:** Partial failure must neither lose the source nor duplicate targets (D-006). Accepted cost: edits to a target
+that was saved by the failed attempt are not applied on retry; the user edits that object afterwards. Not chosen:
+rolling back created objects; leaving partial results for manual cleanup.

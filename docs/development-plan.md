@@ -36,7 +36,7 @@ check, and CI on `main`. Not yet verified: breakpoint stop and hot reload in an 
 
 ## Milestone 1 — File Store and API Foundations
 
-**Status:** implemented 2026-12-06, awaiting review.
+**Status:** done, accepted 2026-12-11.
 
 ### Goal
 
@@ -62,6 +62,9 @@ Only the Note type is registered. Relationships and their reference checks arriv
 (Milestone 3), periodic verification and full-text search with Milestone 4.
 
 ## Milestone 2 — Capture and Scratchpad
+
+**Status:** done, accepted 2026-12-11. Not yet covered: attachments and grouping or filtering the Inbox by
+category (requirements 1.1 and 1.3 stay open); the task fields beyond status and priority arrive with Milestone 3.
 
 ### Goal
 
@@ -135,7 +138,6 @@ consistency verification.
 
 | Question                                                  | Decide before                |
 | --------------------------------------------------------- | ---------------------------- |
-| Retry behavior after partial promotion                    | Milestone 2                  |
 | Editor engine and supported Markdown dialect              | Milestone 3                  |
 | Home page, layouts and mobile navigation                  | After the first working UI   |
 | Image versioning and rollback procedure                   | Milestone 4                  |

@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from dataclasses import astuple, dataclass
 from pathlib import Path
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 INDEX_PATH = Path(".index") / "toc.db"
 
 
@@ -18,6 +18,7 @@ class IndexEntry:
     created_at: str
     updated_at: str
     revision: str
+    in_inbox: bool
 
 
 class Index:
@@ -51,26 +52,31 @@ class Index:
         with self._connect() as connection:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS objects (id TEXT, type TEXT, title TEXT, created_at TEXT, "
-                "updated_at TEXT, revision TEXT, PRIMARY KEY (type, id))"
+                "updated_at TEXT, revision TEXT, in_inbox INTEGER, PRIMARY KEY (type, id))"
             )
             connection.execute(f"PRAGMA user_version = {INDEX_VERSION}")
             connection.execute("DELETE FROM objects")
-            connection.executemany("INSERT INTO objects VALUES (?, ?, ?, ?, ?, ?)", map(astuple, entries))
+            connection.executemany("INSERT INTO objects VALUES (?, ?, ?, ?, ?, ?, ?)", map(astuple, entries))
 
     def upsert(self, entry: IndexEntry) -> None:
         with self._connect() as connection:
-            connection.execute("INSERT OR REPLACE INTO objects VALUES (?, ?, ?, ?, ?, ?)", astuple(entry))
+            connection.execute("INSERT OR REPLACE INTO objects VALUES (?, ?, ?, ?, ?, ?, ?)", astuple(entry))
 
     def remove(self, type_name: str, object_id: str) -> None:
         with self._connect() as connection:
             connection.execute("DELETE FROM objects WHERE type = ? AND id = ?", (type_name, object_id))
 
-    def entries(self, type_name: str | None = None) -> list[IndexEntry]:
-        query = "SELECT id, type, title, created_at, updated_at, revision FROM objects"
+    def entries(self, type_name: str | None = None, *, inbox_only: bool = False) -> list[IndexEntry]:
+        query = "SELECT id, type, title, created_at, updated_at, revision, in_inbox FROM objects"
+        conditions: list[str] = []
         parameters: tuple[str, ...] = ()
         if type_name:
-            query += " WHERE type = ?"
+            conditions.append("type = ?")
             parameters = (type_name,)
+        if inbox_only:
+            conditions.append("in_inbox = 1")
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
         with self._connect() as connection:
             rows = connection.execute(f"{query} ORDER BY updated_at DESC, id", parameters).fetchall()
-        return [IndexEntry(*row) for row in rows]
+        return [IndexEntry(row[0], row[1], row[2], row[3], row[4], row[5], bool(row[6])) for row in rows]

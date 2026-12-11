@@ -11,7 +11,13 @@ from fastapi.responses import JSONResponse
 from toc import api as notes_api
 from toc.auth import require_owner
 from toc.config import Settings
-from toc.errors import InvalidFileError, NotFoundError, StaleRevisionError
+from toc.errors import (
+    InvalidFileError,
+    NotFoundError,
+    PromotionIncompleteError,
+    PromotionMismatchError,
+    StaleRevisionError,
+)
 from toc.store import Store
 
 
@@ -30,6 +36,15 @@ def _invalid_file(_: Request, error: Exception) -> JSONResponse:
 def _stale(_: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, StaleRevisionError)
     return _error(status.HTTP_412_PRECONDITION_FAILED, error, current_revision=error.current_revision)
+
+
+def _promotion_incomplete(_: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, PromotionIncompleteError)
+    return _error(status.HTTP_500_INTERNAL_SERVER_ERROR, error, current_revision=error.current_revision)
+
+
+def _promotion_mismatch(_: Request, error: Exception) -> JSONResponse:
+    return _error(status.HTTP_409_CONFLICT, error)
 
 
 def _invalid_request(_: Request, error: Exception) -> JSONResponse:
@@ -66,6 +81,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(NotFoundError, _not_found)
     app.add_exception_handler(InvalidFileError, _invalid_file)
     app.add_exception_handler(StaleRevisionError, _stale)
+    app.add_exception_handler(PromotionIncompleteError, _promotion_incomplete)
+    app.add_exception_handler(PromotionMismatchError, _promotion_mismatch)
     return app
 
 
