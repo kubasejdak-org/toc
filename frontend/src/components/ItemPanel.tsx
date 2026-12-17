@@ -55,7 +55,7 @@ function Editor({ initial, type, onClose }: { initial: Note | Task; type: "note"
   const busy = save.isPending || remove.isPending;
 
   return (
-    <div className="space-y-3 border-t p-3">
+    <div className="space-y-3 border-t bg-muted/30 p-4">
       <Input
         aria-label="Title"
         value={item.title}

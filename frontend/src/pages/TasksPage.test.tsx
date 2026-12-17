@@ -37,9 +37,9 @@ describe("TasksPage", () => {
     expect(screen.getByText("High priority")).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText("Backlog"));
-    await user.click(screen.getByLabelText("Critical"));
-    await user.click(screen.getByLabelText("Include completed tasks"));
+    await user.click(screen.getByRole("button", { name: "Backlog" }));
+    await user.click(screen.getByRole("button", { name: "Critical" }));
+    await user.click(screen.getByRole("button", { name: "Include completed tasks" }));
     await waitFor(() => {
       const urls = fetchMock.mock.calls.map((call) => call[0] as string);
       expect(urls.at(-1)).toBe("/api/tasks?status=backlog&priority=critical&include_done=true");
@@ -60,8 +60,8 @@ describe("FocusPage", () => {
       .mockResolvedValue(json({ overdue: [task], due_today: [], scheduled_today: [], flagged: [] }));
     vi.stubGlobal("fetch", fetchMock);
     renderPage(<FocusPage />);
-    expect(await screen.findByRole("heading", { name: "Overdue" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Due today" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /^Overdue/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Due today/ })).not.toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toMatch(/^\/api\/focus\?today=\d{4}-\d{2}-\d{2}$/);
   });
 

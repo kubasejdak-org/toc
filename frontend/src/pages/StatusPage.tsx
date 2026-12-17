@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchHealth } from "@/api/health";
+import { PageHeader } from "@/components/PageHeader";
 
 export function StatusPage() {
   const { data, error, isPending } = useQuery({ queryKey: ["health"], queryFn: fetchHealth });
@@ -9,11 +10,11 @@ export function StatusPage() {
   else if (error || data?.status !== "ok") text = "Backend unavailable";
 
   return (
-    <section className="p-6">
-      <h1 className="text-2xl font-semibold">TOC</h1>
-      <p role="status" data-testid="backend-status" className="mt-2 text-muted-foreground">
+    <>
+      <PageHeader title="TOC" subtitle="Connection to the backend." />
+      <p role="status" data-testid="backend-status" className="rounded-xl border bg-card p-4 text-sm shadow-xs">
         {text}
       </p>
-    </section>
+    </>
   );
 }

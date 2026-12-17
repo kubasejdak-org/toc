@@ -91,7 +91,7 @@ function Loaded({
   const canPromote = targets.length > 0 && targets.every((t) => t.title.trim());
 
   return (
-    <div className="space-y-4 border-t p-3">
+    <div className="space-y-4 border-t bg-muted/30 p-4">
       <div className="space-y-2">
         <label className="text-sm font-medium" htmlFor={`text-${id}`}>
           Captured text

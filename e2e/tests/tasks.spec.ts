@@ -12,12 +12,12 @@ test("an overdue task shows in Focus, and completing it removes the cue", async 
   await expect(row).toContainText("Overdue");
 
   await row.click();
-  await page.getByLabel("Status").selectOption("done");
+  await page.getByRole("combobox", { name: "Status" }).selectOption("done");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: new RegExp(title) })).toHaveCount(0);
 
   await page.goto("/tasks");
-  await page.getByLabel("Include completed tasks").check();
+  await page.getByRole("button", { name: "Include completed tasks" }).click();
   const done = page.getByRole("button", { name: new RegExp(title) });
   await expect(done).toBeVisible();
   await expect(done).not.toContainText("Overdue");
