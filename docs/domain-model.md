@@ -31,6 +31,7 @@
 - `priority`: `low`, `normal` (default), `high`, `critical`.
 - `due_date`: deadline; `scheduled_date`: intended work day; `day_preference`: `any`, `weekday`, `weekend`.
 - `flagged`: short-term attention, independent of priority.
+- Dates are stored as plain YAML dates; files without the planning fields load with defaults.
 - `follow_up_date`: when the owner should check progress.
 - `assignees`: Person references or literal names, groupable by displayed name.
 - `parent_task`: at most one; child tasks are ordinary tasks.

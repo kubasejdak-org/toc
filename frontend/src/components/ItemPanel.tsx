@@ -9,18 +9,13 @@ import {
   updateTask,
   type Note,
   type Task,
+  type DayPreference,
+  type Priority,
   type TaskStatus,
 } from "@/api/inbox";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
-
-const STATUSES: [TaskStatus, string][] = [
-  ["inbox", "Inbox"],
-  ["to_refine", "To Refine"],
-  ["backlog", "Backlog"],
-  ["in_progress", "In Progress"],
-  ["done", "Done"],
-];
+import { PRIORITIES, STATUSES } from "@/lib/labels";
 
 export function ItemPanel({ type, id, onClose }: { type: "note" | "task"; id: string; onClose: () => void }) {
   const query = useQuery({
@@ -43,7 +38,7 @@ function Editor({ initial, type, onClose }: { initial: Note | Task; type: "note"
   const [error, setError] = useState<string | null>(null);
 
   const finish = () => {
-    void client.invalidateQueries({ queryKey: ["inbox"] });
+    for (const key of ["inbox", "tasks", "focus"]) void client.invalidateQueries({ queryKey: [key] });
     client.removeQueries({ queryKey: [type, item.id] });
     onClose();
   };
@@ -84,21 +79,7 @@ function Editor({ initial, type, onClose }: { initial: Note | Task; type: "note"
           Keep in Inbox
         </label>
       ) : (
-        <label className="flex items-center gap-2 text-sm">
-          Status
-          <Select
-            value={(item as Task).status}
-            onChange={(e) => setItem({ ...item, status: e.target.value as TaskStatus } as Task)}
-            disabled={busy}
-            className="w-40"
-          >
-            {STATUSES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <TaskFields task={item as Task} disabled={busy} onChange={setItem} />
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
@@ -116,6 +97,81 @@ function Editor({ initial, type, onClose }: { initial: Note | Task; type: "note"
           Close
         </Button>
       </div>
+    </div>
+  );
+}
+
+function TaskFields({ task, disabled, onChange }: { task: Task; disabled: boolean; onChange: (task: Task) => void }) {
+  const field = "flex flex-col gap-1 text-sm";
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className={field}>
+        Status
+        <Select
+          value={task.status}
+          onChange={(e) => onChange({ ...task, status: e.target.value as TaskStatus })}
+          disabled={disabled}
+        >
+          {STATUSES.map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className={field}>
+        Priority
+        <Select
+          value={task.priority}
+          onChange={(e) => onChange({ ...task, priority: e.target.value as Priority })}
+          disabled={disabled}
+        >
+          {PRIORITIES.map(([value, name]) => (
+            <option key={value} value={value}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <label className={field}>
+        Deadline
+        <Input
+          type="date"
+          value={task.due_date ?? ""}
+          onChange={(e) => onChange({ ...task, due_date: e.target.value || null })}
+          disabled={disabled}
+        />
+      </label>
+      <label className={field}>
+        Planned day
+        <Input
+          type="date"
+          value={task.scheduled_date ?? ""}
+          onChange={(e) => onChange({ ...task, scheduled_date: e.target.value || null })}
+          disabled={disabled}
+        />
+      </label>
+      <label className={field}>
+        Preferred day
+        <Select
+          value={task.day_preference}
+          onChange={(e) => onChange({ ...task, day_preference: e.target.value as DayPreference })}
+          disabled={disabled}
+        >
+          <option value="any">Any day</option>
+          <option value="weekday">Weekday</option>
+          <option value="weekend">Weekend</option>
+        </Select>
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={task.flagged}
+          onChange={(e) => onChange({ ...task, flagged: e.target.checked })}
+          disabled={disabled}
+        />
+        Flagged for near-term attention
+      </label>
     </div>
   );
 }

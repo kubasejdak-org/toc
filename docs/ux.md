@@ -40,4 +40,6 @@ pattern is open.
   text label for its type. Items expand in place to edit, delete or, for captures, promote into several items.
 - A failed capture or promotion keeps the typed text and the panel open, with an error message.
 - Scratchpad states are shown as text with a symbol: saved, unsaved, saving, not saved (retrying) and changed elsewhere.
+- Tasks lists open tasks with filters for status and priority and a switch to include completed ones. Focus lists
+  overdue, due today, scheduled today and flagged tasks. Every state is a text label; red and green only reinforce it.
 - Navigation is a bottom bar on phones and a top bar from tablet width.

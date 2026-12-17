@@ -26,13 +26,23 @@ export interface Note {
   revision: string;
 }
 
-export interface Task {
+export type Priority = "low" | "normal" | "high" | "critical";
+export type DayPreference = "any" | "weekday" | "weekend";
+
+export interface TaskSummary {
   id: string;
   title: string;
-  body: string;
   status: TaskStatus;
-  priority: "low" | "normal" | "high" | "critical";
+  priority: Priority;
+  due_date: string | null;
+  scheduled_date: string | null;
+  day_preference: DayPreference;
+  flagged: boolean;
   revision: string;
+}
+
+export interface Task extends TaskSummary {
+  body: string;
 }
 
 export interface PromotionTarget {
@@ -71,7 +81,16 @@ export const getTask = (id: string) => request<Task>(`/tasks/${id}`);
 export const updateTask = (task: Task) =>
   request<Task>(`/tasks/${task.id}`, {
     method: "PUT",
-    body: { title: task.title, body: task.body, status: task.status, priority: task.priority },
+    body: {
+      title: task.title,
+      body: task.body,
+      status: task.status,
+      priority: task.priority,
+      due_date: task.due_date,
+      scheduled_date: task.scheduled_date,
+      day_preference: task.day_preference,
+      flagged: task.flagged,
+    },
     revision: task.revision,
   });
 export const deleteTask = (task: Task) =>

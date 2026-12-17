@@ -1,6 +1,7 @@
 """Typed object models and the registry describing where each type is stored."""
 
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -45,6 +46,12 @@ class Priority(StrEnum):
     CRITICAL = "critical"
 
 
+class DayPreference(StrEnum):
+    ANY = "any"
+    WEEKDAY = "weekday"
+    WEEKEND = "weekend"
+
+
 Text = Annotated[str, AfterValidator(_encodable)]
 TargetType = Literal["note", "task"]
 
@@ -65,6 +72,10 @@ class TaskMeta(ObjectMeta):
     title: Title
     status: TaskStatus = TaskStatus.INBOX
     priority: Priority = Priority.NORMAL
+    due_date: date | None = None
+    scheduled_date: date | None = None
+    day_preference: DayPreference = DayPreference.ANY
+    flagged: bool = False
 
 
 class CaptureMeta(ObjectMeta):
@@ -92,6 +103,10 @@ class TaskInput(BaseModel):
     body: Text = ""
     status: TaskStatus = TaskStatus.INBOX
     priority: Priority = Priority.NORMAL
+    due_date: date | None = None
+    scheduled_date: date | None = None
+    day_preference: DayPreference = DayPreference.ANY
+    flagged: bool = False
 
 
 class CaptureInput(BaseModel):
@@ -137,11 +152,27 @@ class NoteSummary(Stamped):
     title: str
 
 
-class Task(Stamped):
+class TaskSummary(Stamped):
     title: str
-    body: str
     status: TaskStatus
     priority: Priority
+    due_date: date | None
+    scheduled_date: date | None
+    day_preference: DayPreference
+    flagged: bool
+
+
+class Task(TaskSummary):
+    body: str
+
+
+class Focus(BaseModel):
+    """Tasks needing attention on one day. A task can appear in several lists."""
+
+    overdue: list[TaskSummary]
+    due_today: list[TaskSummary]
+    scheduled_today: list[TaskSummary]
+    flagged: list[TaskSummary]
 
 
 class Capture(Stamped):

@@ -144,3 +144,16 @@ of targets. New objects land in Inbox for review.
 **Reason:** Partial failure must neither lose the source nor duplicate targets (D-006). Accepted cost: edits to a target
 that was saved by the failed attempt are not applied on retry; the user edits that object afterwards. Not chosen:
 rolling back created objects; leaving partial results for manual cleanup.
+
+## D-014 — Tiptap and CommonMark with GFM for note editing
+
+**Date:** 2026.12.11
+
+**Decision:** Notes are edited visually with Tiptap and stored as CommonMark plus GitHub Flavored Markdown (task lists,
+tables, strikethrough). The editor is introduced as a proof of concept in Milestone 3, after the task features, and its
+Markdown round-trip is validated before rich-text features grow.
+
+**Reason:** Tiptap is headless and extensible enough for later Mermaid and image blocks, and its Markdown output keeps
+files readable in any tool. Accepted cost: round-trip fidelity for less common constructs must be tested. Not chosen:
+Milkdown (smaller ecosystem, less flexible for custom blocks); Lexical (more low-level work); CommonMark only
+(checklists would need a non-standard form).
