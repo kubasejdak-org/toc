@@ -42,4 +42,8 @@ pattern is open.
 - Scratchpad states are shown as text with a symbol: saved, unsaved, saving, not saved (retrying) and changed elsewhere.
 - Tasks lists open tasks with filters for status and priority and a switch to include completed ones. Focus lists
   overdue, due today, scheduled today and flagged tasks. Every state is a text label; red and green only reinforce it.
-- Navigation is a bottom bar on phones and a top bar from tablet width.
+- Navigation is a sidebar from tablet width (brand, four workflow links with icons, system status and a light/dark theme
+  switch) and an icon tab bar at the bottom on phones. The theme follows the system setting until switched.
+- Lists are rounded cards with hairline-separated rows. State is shown as pills with a text label and, where useful, an
+  icon: type, status, priority and the Overdue, Due today, Scheduled today and Flagged cues. Filters are toggle chips
+  with a check mark when active. Every page starts with a title, a one-line subtitle and a count.

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
 import { saveScratchpad, getScratchpad, type Scratchpad } from "@/api/scratchpad";
+import { CircleAlert, CircleCheck, Circle, LoaderCircle, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/field";
 
@@ -11,11 +13,19 @@ const DRAFT_KEY = "toc.scratchpad.draft";
 type State = "saved" | "dirty" | "saving" | "failed" | "conflict";
 
 const MESSAGES: Record<State, string> = {
-  saved: "✓ Saved",
-  dirty: "● Unsaved changes",
-  saving: "… Saving",
-  failed: "✕ Not saved, retrying. Your text is kept in this browser.",
-  conflict: "⚠ Changed elsewhere. Nothing was overwritten.",
+  saved: "Saved",
+  dirty: "Unsaved changes",
+  saving: "Saving…",
+  failed: "Not saved, retrying. Your text is kept in this browser.",
+  conflict: "Changed elsewhere. Nothing was overwritten.",
+};
+
+const BADGES: Record<State, { variant: BadgeVariant; icon: LucideIcon }> = {
+  saved: { variant: "success", icon: CircleCheck },
+  dirty: { variant: "neutral", icon: Circle },
+  saving: { variant: "info", icon: LoaderCircle },
+  failed: { variant: "danger", icon: CircleAlert },
+  conflict: { variant: "warning", icon: TriangleAlert },
 };
 
 /** Autosaving text area. The text on screen is the draft; it is also mirrored to local storage until saved. */
@@ -110,20 +120,27 @@ export function ScratchpadEditor({ initial }: { initial: Scratchpad }) {
     }
   };
 
+  const { variant, icon: Icon } = BADGES[state];
   return (
-    <div className="space-y-2">
+    <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
+      <div className="flex items-center justify-between border-b bg-muted/30 px-4 py-2">
+        <span className="text-sm font-medium">Notes to self</span>
+        <p role="status" data-testid="save-state">
+          <Badge variant={variant}>
+            <Icon className={state === "saving" ? "animate-spin" : undefined} />
+            {MESSAGES[state]}
+          </Badge>
+        </p>
+      </div>
       <Textarea
         aria-label="Scratchpad"
         value={text}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[50vh]"
+        className="min-h-[55vh] rounded-none border-0 bg-transparent p-4 focus-visible:ring-0"
         placeholder="Write anything…"
       />
-      <p role="status" data-testid="save-state" className="text-sm">
-        {MESSAGES[state]}
-      </p>
       {state === "conflict" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-t bg-muted/30 p-3">
           <Button onClick={() => void resolve(true)}>Keep my version</Button>
           <Button variant="outline" onClick={() => void resolve(false)}>
             Load the other version (discards mine)
@@ -131,7 +148,7 @@ export function ScratchpadEditor({ initial }: { initial: Scratchpad }) {
         </div>
       )}
       {message && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="border-t p-3 text-sm text-destructive">
           {message}
         </p>
       )}
