@@ -1,0 +1,19 @@
+# Shared by the local setups: TOC built from this working copy. Not started on its own; the setups include it with
+# `extends`. Settings come from the setup's `.env` (`env_file` in the setup's compose.yaml).
+services:
+  toc:
+    build:
+      context: ../..
+      args:
+        # Shown in the UI; `just up` fills it from `git describe`. Without it the UI shows "<package version>+unknown".
+        TOC_VERSION: ${TOC_VERSION:-}
+    image: toc:dev
+    # Run as the host user so the bind-mounted data directory stays writable and owned by you.
+    user: "${TOC_UID:-1000}:${TOC_GID:-1000}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/openapi.json"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

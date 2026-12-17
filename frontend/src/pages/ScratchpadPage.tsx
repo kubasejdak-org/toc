@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getScratchpad } from "@/api/scratchpad";
-import { ErrorNote } from "@/components/ListCard";
+import { ListSkeleton } from "@/components/ListSkeleton";
+import { QueryError } from "@/components/QueryError";
 import { PageHeader } from "@/components/PageHeader";
 import { ScratchpadEditor } from "@/components/ScratchpadEditor";
 
@@ -10,8 +11,10 @@ export function ScratchpadPage() {
   return (
     <>
       <PageHeader title="Scratchpad" subtitle="One page for anything unstructured. It saves as you type." />
-      {query.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {query.error && <ErrorNote>Could not load the Scratchpad: {query.error.message}</ErrorNote>}
+      {query.isPending && <ListSkeleton rows={1} />}
+      {query.error && (
+        <QueryError title="Could not load the Scratchpad" error={query.error} onRetry={() => void query.refetch()} />
+      )}
       {query.data && <ScratchpadEditor initial={query.data} />}
     </>
   );

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { getFocus, type Focus } from "@/api/tasks";
-import { EmptyState, ErrorNote, ListCard } from "@/components/ListCard";
+import { ListSkeleton } from "@/components/ListSkeleton";
+import { QueryError } from "@/components/QueryError";
+import { EmptyState, ListCard } from "@/components/ListCard";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { TaskRow } from "@/components/TaskRow";
 import { localDay } from "@/lib/dates";
@@ -21,8 +23,10 @@ export function FocusPage() {
   return (
     <>
       <PageHeader title="Focus" subtitle={`What needs your attention today, ${date}.`} />
-      {focus.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {focus.error && <ErrorNote>Could not load Focus: {focus.error.message}</ErrorNote>}
+      {focus.isPending && <ListSkeleton />}
+      {focus.error && (
+        <QueryError title="Could not load Focus" error={focus.error} onRetry={() => void focus.refetch()} />
+      )}
       {empty && <EmptyState>Nothing needs your attention today.</EmptyState>}
       <div className="space-y-6">
         {focus.data &&

@@ -1,21 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  CircleCheck,
-  CircleAlert,
-  Crosshair,
-  Inbox,
-  ListChecks,
-  Moon,
-  NotebookPen,
-  Sun,
-  type LucideIcon,
-} from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { CircleCheck, CircleAlert, Crosshair, Inbox, ListChecks, NotebookPen, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { fetchHealth } from "@/api/health";
+import { ThemeMenu } from "@/components/ThemeMenu";
+import { VersionButton } from "@/components/VersionButton";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { currentTheme, setTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
@@ -36,37 +26,27 @@ function Brand() {
   );
 }
 
-function ThemeToggle() {
-  const [theme, setCurrent] = useState<Theme>(currentTheme);
-  const next = theme === "dark" ? "light" : "dark";
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={`Switch to ${next} theme`}
-      onClick={() => {
-        setTheme(next);
-        setCurrent(next);
-      }}
-    >
-      {theme === "dark" ? <Sun /> : <Moon />}
-    </Button>
-  );
-}
-
-function SystemStatus() {
+/** The health badge links to the Status page; on phones (`compact`) it is the only entry to it. */
+function SystemStatus({ compact = false }: { compact?: boolean }) {
   const health = useQuery({ queryKey: ["health"], queryFn: fetchHealth, refetchInterval: 30_000 });
   const ok = health.data?.status === "ok";
   return (
-    <NavLink to="/status" aria-label="System status">
-      <Badge
-        variant={health.isPending ? "neutral" : ok ? "success" : "danger"}
-        className="w-full justify-center py-1.5"
-      >
-        {ok ? <CircleCheck /> : <CircleAlert />}
-        {health.isPending ? "Checking…" : ok ? "System OK" : "Backend unavailable"}
-      </Badge>
-    </NavLink>
+    <div className="space-y-2">
+      <NavLink to="/status" aria-label="System status">
+        <Badge
+          variant={health.isPending ? "neutral" : ok ? "success" : "danger"}
+          className={compact ? undefined : "w-full justify-center py-1.5"}
+        >
+          {ok ? <CircleCheck /> : <CircleAlert />}
+          {health.isPending ? "Checking…" : ok ? "System OK" : "Backend unavailable"}
+        </Badge>
+      </NavLink>
+      {!compact && health.data?.version && (
+        <p className="text-center text-xs text-muted-foreground">
+          <VersionButton version={health.data.version} />
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -101,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SystemStatus />
           <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
             <span>Personal workspace</span>
-            <ThemeToggle />
+            <ThemeMenu />
           </div>
         </div>
       </aside>
@@ -109,7 +89,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-col pb-20 md:pb-0">
         <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background/90 px-4 backdrop-blur md:hidden">
           <Brand />
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <SystemStatus compact />
+            <ThemeMenu />
+          </div>
         </header>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>

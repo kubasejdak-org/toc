@@ -56,17 +56,50 @@ test-frontend:
 e2e:
     cd e2e && npx playwright test
 
-# Everything CI runs, except image builds.
+# Everything CI runs, except the image build.
 check: lint test e2e
 
-# Build production images without pushing them.
-docker-build:
-    docker compose -f deploy/compose.yaml build
+# The image has no git history, so the version (git describe: last tag, commits since, sha, dirty) is passed in.
+export TOC_VERSION := env("TOC_VERSION", `git describe --tags --long --dirty --always --match 'v[0-9]*' 2>/dev/null || true`)
 
-# Start the production-style stack locally (UI on http://localhost:8080).
-compose-up:
-    mkdir -p data
-    docker compose -f deploy/compose.yaml up --build
+# Every setup is a folder in environments/ with its own compose.yaml and .env.example. Validates the argument.
+[private]
+setup-check $setup:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "$setup" in
+        dev) ;;
+        prod)
+            echo "'prod' is the server deployment (environments/prod/); it is not started from here." >&2
+            exit 1
+            ;;
+        *)
+            echo "Unknown setup '$setup'. Local setups:" >&2
+            echo "  dev   the working copy as the production image, with the development bypass" >&2
+            exit 1
+            ;;
+    esac
 
-compose-down:
-    docker compose -f deploy/compose.yaml down
+# A new setup has no .env (it is git-ignored and holds local settings): start from the documented example.
+[private]
+dotenv $setup: (setup-check setup)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir="environments/$setup"
+    if [ ! -f "$dir/.env" ]; then
+        cp "$dir/.env.example" "$dir/.env"
+        echo "Created $dir/.env from .env.example. Adjust it for your setup."
+    fi
+
+# Build and start a setup in the background: dev (see environments/README.md)
+up $setup: (dotenv setup)
+    mkdir -p "data/$setup"
+    docker compose -f "environments/$setup/compose.yaml" up --build -d
+
+# Stop a setup; extra arguments go to `docker compose down`
+down $setup *args: (setup-check setup)
+    docker compose -f environments/{{ setup }}/compose.yaml down {{ args }}
+
+# Follow the logs of a setup
+logs $setup *args: (setup-check setup)
+    docker compose -f environments/{{ setup }}/compose.yaml logs -f {{ args }}

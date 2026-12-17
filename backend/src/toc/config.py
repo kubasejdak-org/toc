@@ -18,6 +18,14 @@ class Settings(BaseSettings):
 
     env: AppEnv = AppEnv.PRODUCTION
     workspace_dir: Path = Path("workspace")
+    # Built frontend served by the backend (the image sets it). Unset in development, where Vite serves the UI.
+    frontend_dist_dir: Path | None = None
+    # Version from `git describe`, passed in at image build time (D-016). Unset: ask git, else "<package>+unknown".
+    version: str | None = None
+    # CHANGELOG.md shown in the UI. Unset: the repository's file next to `backend/`.
+    changelog_path: Path = Path(__file__).resolve().parents[3] / "CHANGELOG.md"
+    # Create sample content in an empty workspace at startup (D-017). Never touches a workspace that has content.
+    demo_data: bool = False
     # Development-only shortcut replacing Cloudflare Access verification. Never valid in production.
     dev_auth_bypass: bool = False
 

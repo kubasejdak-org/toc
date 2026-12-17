@@ -22,3 +22,7 @@ test-results/
 /data/
 *.sqlite
 *.sqlite-journal
+
+# Coverage reports
+coverage/
+.coverage

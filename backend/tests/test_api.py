@@ -10,7 +10,7 @@ def test_health_ok_with_dev_bypass() -> None:
     client = TestClient(create_app(Settings(env=AppEnv.TEST, dev_auth_bypass=True)))
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
 
 
 def test_health_denied_without_authentication() -> None:

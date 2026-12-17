@@ -62,7 +62,7 @@ After a significant change, update the documents it affects in the same piece of
 - `docs/decisions.md`: a new decision when a choice has lasting consequences or alternatives were considered; supersede
   old entries instead of rewriting them;
 - `docs/development-plan.md`: milestone status, scope changes and open questions;
-- `README.md`: new commands, tools or settings;
+- `README.md`, `environments/README.md` and `environments/*/.env.example`: new commands, tools or settings;
 - `CHANGELOG.md`: a user-facing line under **Unreleased** for each new feature or notable behavior change.
 
 Keep the changelog short and written for users. Leave out internal refactors, test and documentation changes, and fixes
@@ -92,8 +92,8 @@ Run `just check` before reporting a change as done.
 
 ## UI
 
-Follow `docs/ux.md`. Consider desktop, tablet and phone, loading/empty/error states, keyboard and touch use, and status
-cues that do not rely only on color. Prefer existing shadcn/ui primitives.
+Follow `docs/ux.md`. Consider desktop, tablet and phone, light/dark/system themes, loading/empty/error states, keyboard
+and touch use, and status cues that do not rely only on color. Prefer existing shadcn/ui primitives.
 
 ## Change Discipline
 
@@ -120,7 +120,7 @@ Report what changed, what was tested (never claim unrun tests passed), what was 
 When finishing work, leave the system running and rebuilt, so the owner can check the result immediately:
 
 - Restart or rebuild every component the change affects: dev servers, devcontainer environment, or Compose images for
-  changes to `deploy/`.
+  changes to `Dockerfile` or `environments/`.
 - Run it where the owner works: in the running devcontainer if there is one, otherwise on the host. Stop only processes
   you started yourself.
 - End the report with the URL to open and what to look at. Say so if something cannot be shown yet or a step is left to
