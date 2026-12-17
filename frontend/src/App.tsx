@@ -1,11 +1,15 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { FocusPage } from "@/pages/FocusPage";
 import { InboxPage } from "@/pages/InboxPage";
 import { ScratchpadPage } from "@/pages/ScratchpadPage";
 import { StatusPage } from "@/pages/StatusPage";
+import { TasksPage } from "@/pages/TasksPage";
 
 const LINKS = [
   { to: "/", label: "Inbox" },
+  { to: "/tasks", label: "Tasks" },
+  { to: "/focus", label: "Focus" },
   { to: "/scratchpad", label: "Scratchpad" },
   { to: "/status", label: "Status" },
 ];
@@ -16,6 +20,8 @@ export default function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<InboxPage />} />
+          <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/focus" element={<FocusPage />} />
           <Route path="/scratchpad" element={<ScratchpadPage />} />
           <Route path="/status" element={<StatusPage />} />
         </Routes>

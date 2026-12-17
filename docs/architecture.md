@@ -64,6 +64,7 @@ flowchart LR
 - Unusable files are reported and never rewritten. Unknown frontmatter fields are preserved.
 - Autosave is debounced with visible status; browser drafts survive conflict errors. The Scratchpad keeps its draft in
   browser storage until saved, retries after failures and on reconnect, and stops on a conflict until the user chooses.
+- Focus is computed for a day the client sends, because only the client knows the owner's time zone.
 - A failed promotion returns 500 with the capture's current revision, so the client can retry.
 
 ## 7. User Interface

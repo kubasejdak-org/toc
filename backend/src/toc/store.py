@@ -1,10 +1,11 @@
 """Domain service for stored objects. All reads and writes go through here."""
 
+import json
 import logging
 import sqlite3
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -19,6 +20,7 @@ from toc.errors import (
     PromotionMismatchError,
     StaleRevisionError,
 )
+from toc.focus import build_focus
 from toc.index import Index, IndexEntry
 from toc.models import (
     CAPTURE,
@@ -28,6 +30,7 @@ from toc.models import (
     Capture,
     CaptureInput,
     CaptureMeta,
+    Focus,
     InboxItem,
     Note,
     NoteInput,
@@ -36,6 +39,7 @@ from toc.models import (
     ObjectMeta,
     ObjectType,
     PlannedTarget,
+    Priority,
     Promoted,
     PromotionInput,
     Scratchpad,
@@ -45,6 +49,7 @@ from toc.models import (
     TaskInput,
     TaskMeta,
     TaskStatus,
+    TaskSummary,
 )
 
 logger = logging.getLogger(__name__)
@@ -52,6 +57,7 @@ logger = logging.getLogger(__name__)
 SCRATCHPAD_FILE = "scratchpad.md"
 NEW_REVISION = "new"
 CAPTURE_TITLE_LENGTH = 80
+TASK_INDEXED_FIELDS = ("status", "priority", "due_date", "scheduled_date", "day_preference", "flagged")
 
 
 class Problem(BaseModel):
@@ -79,6 +85,12 @@ def _in_inbox(meta: ObjectMeta) -> bool:
     return isinstance(meta, CaptureMeta)
 
 
+def _data_of(meta: ObjectMeta) -> str:
+    if isinstance(meta, TaskMeta):
+        return json.dumps(meta.model_dump(mode="json", include=set(TASK_INDEXED_FIELDS)))
+    return "{}"
+
+
 def _entry(object_type: ObjectType, meta: ObjectMeta, body: str, revision: str) -> IndexEntry:
     # Timestamps are normalised to UTC so that the index sorts them correctly.
     return IndexEntry(
@@ -89,12 +101,14 @@ def _entry(object_type: ObjectType, meta: ObjectMeta, body: str, revision: str) 
         updated_at=meta.updated_at.astimezone(UTC).isoformat(),
         revision=revision,
         in_inbox=_in_inbox(meta),
+        data=_data_of(meta),
     )
 
 
 def _frontmatter(meta: ObjectMeta) -> dict[str, Any]:
     """YAML-safe values, with timestamps kept as native YAML timestamps."""
-    return meta.model_dump(mode="json") | {"created_at": meta.created_at, "updated_at": meta.updated_at}
+    native = {name: value for name, value in meta.model_dump().items() if isinstance(value, date)}
+    return meta.model_dump(mode="json") | native
 
 
 def _output[M: BaseModel](model: type[M], meta: ObjectMeta, body: str, revision: str) -> M:
@@ -233,6 +247,29 @@ class Store:
 
     def get_task(self, object_id: UUID) -> Task:
         return _output(Task, *self._read(TASK, object_id))
+
+    def list_tasks(
+        self,
+        statuses: set[TaskStatus] | None = None,
+        priorities: set[Priority] | None = None,
+        *,
+        include_done: bool = False,
+    ) -> list[TaskSummary]:
+        """Open tasks by default; completed ones only when asked for, by status or with ``include_done``."""
+        tasks = [
+            TaskSummary.model_validate({**entry.__dict__, **json.loads(entry.data)})
+            for entry in self._entries(TASK.name)
+        ]
+        if statuses:
+            tasks = [task for task in tasks if task.status in statuses]
+        elif not include_done:
+            tasks = [task for task in tasks if task.status != TaskStatus.DONE]
+        if priorities:
+            tasks = [task for task in tasks if task.priority in priorities]
+        return tasks
+
+    def focus(self, today: date) -> Focus:
+        return build_focus(self.list_tasks(), today)
 
     def update_task(self, object_id: UUID, content: TaskInput, revision: str) -> Task:
         updated = self._update(TASK, object_id, revision, content.model_dump(exclude={"body"}), content.body)

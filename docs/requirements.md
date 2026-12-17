@@ -46,14 +46,14 @@ Checked items are implemented and verified.
 
 ### 3. Tasks and Personal Planning
 
-- [ ] **3.1**: The user can create and manage tasks in Inbox, To Refine, Backlog, In Progress and Done.
-- [ ] **3.2**: Tasks have optional priority levels Low, Normal, High and Critical, independent from planning dates and
+- [x] **3.1**: The user can create and manage tasks in Inbox, To Refine, Backlog, In Progress and Done.
+- [x] **3.2**: Tasks have optional priority levels Low, Normal, High and Critical, independent from planning dates and
       flagging.
-- [ ] **3.3**: The user can independently specify a deadline, a planned execution day, an optional preferred day
+- [x] **3.3**: The user can independently specify a deadline, a planned execution day, an optional preferred day
       category (any/weekday/weekend), and a flag for near-term attention.
 - [ ] **3.4**: Tasks can contain ordinary checklists and can also have full child tasks, including nested children.
 - [ ] **3.5**: A task can be related to multiple projects, areas, notes and other supported objects.
-- [ ] **3.6**: Focus and task views distinguish tasks due today, scheduled today, overdue and flagged, with distinct
+- [x] **3.6**: Focus and task views distinguish tasks due today, scheduled today, overdue and flagged, with distinct
       visual cues; completed tasks are not shown as overdue.
 - [ ] **3.7**: The user can assign tasks to named people without being required to create a Person entry for every
       assignee.

@@ -83,6 +83,9 @@ Capture editor, Inbox list, quick-create of notes and tasks, promotion to one or
 
 ## Milestone 3 — Basic Notes and Tasks
 
+**Status:** in progress. Tasks, filters and Focus are implemented (2026-12-11); the editor proof of concept, note
+templates and the review checkpoint are still open. Editor choice: D-014.
+
 ### Goal
 
 Everyday note and task work.
@@ -138,7 +141,6 @@ consistency verification.
 
 | Question                                                  | Decide before                |
 | --------------------------------------------------------- | ---------------------------- |
-| Editor engine and supported Markdown dialect              | Milestone 3                  |
 | Home page, layouts and mobile navigation                  | After the first working UI   |
 | Image versioning and rollback procedure                   | Milestone 4                  |
 | Token verification, direct-origin, MFA and machine access | Milestone 4                  |

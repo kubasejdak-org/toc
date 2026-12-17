@@ -1,17 +1,20 @@
 """REST routes for notes, tasks, the inbox, the scratchpad and workspace maintenance."""
 
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 
 from toc.models import (
     Capture,
     CaptureInput,
+    Focus,
     InboxItem,
     Note,
     NoteInput,
     NoteSummary,
+    Priority,
     Promoted,
     PromotionInput,
     Scratchpad,
@@ -19,6 +22,8 @@ from toc.models import (
     Stamped,
     Task,
     TaskInput,
+    TaskStatus,
+    TaskSummary,
 )
 from toc.store import Report, Store
 
@@ -73,6 +78,22 @@ def update_note(
 @router.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_note(note_id: UUID, revision: Revision, store: StoreDependency) -> None:
     store.delete_note(note_id, revision)
+
+
+@router.get("/tasks")
+def list_tasks(
+    store: StoreDependency,
+    status_filter: Annotated[list[TaskStatus] | None, Query(alias="status")] = None,
+    priority: Annotated[list[Priority] | None, Query()] = None,
+    include_done: bool = False,
+) -> list[TaskSummary]:
+    return store.list_tasks(set(status_filter or []), set(priority or []), include_done=include_done)
+
+
+@router.get("/focus")
+def focus(today: date, store: StoreDependency) -> Focus:
+    """``today`` comes from the client, which knows the owner's time zone."""
+    return store.focus(today)
 
 
 @router.post("/tasks", status_code=status.HTTP_201_CREATED)
