@@ -3,6 +3,8 @@
 This file records significant decisions, why they were made and which alternatives were rejected. Product behavior is
 specified in the requirements document.
 
+Each entry carries the date it was added to this file (`YYYY.MM.DD`).
+
 ## D-001 — Files first with a rebuildable index
 
 **Date:** 2026.11.10
@@ -49,7 +51,7 @@ backend validates the Access token and the origin cannot be bypassed. Person and
 forwarding. Accepted cost: dependency on Cloudflare; machine access and private-content unlocking need separate designs.
 Not chosen: own username/password and multi-user roles; a separate LAN sign-in route.
 
-## D-005 — Monorepo, devcontainer, Compose and manual deployment
+## D-005 — Monorepo, devcontainer, Compose and manual deployment (image layout superseded by D-015)
 
 **Date:** 2026.11.10
 
@@ -75,7 +77,7 @@ not lose the source or silently duplicate targets. Not chosen: changing the type
 
 **Decision:** The devcontainer and application images build on `ubuntu:26.04` with its Python and Node.js LTS packages.
 (amended by D-010: the devcontainer extends the owner's Python image; and by D-011: application images build on
-`kubasejdak` images) The final frontend image serves static files with nginx.
+`kubasejdak` images; the nginx frontend image is superseded by D-015)
 
 **Reason:** The owner wants the distribution defaults and LTS versions. Not chosen: separately pinned Python 3.13 and
 Node 22; newest available releases.
@@ -84,7 +86,7 @@ Node 22; newest available releases.
 
 **Date:** 2026.11.22
 
-**Decision:** The `justfile` is the single command surface for setup, development, checks and Compose.
+**Decision:** The `justfile` is the single command surface for setup, development, checks and the local Docker setups.
 
 **Reason:** Owner's choice. Accepted cost: one more tool to install. Not chosen: Makefile; npm scripts driving Python.
 
@@ -157,3 +159,54 @@ Markdown round-trip is validated before rich-text features grow.
 files readable in any tool. Accepted cost: round-trip fidelity for less common constructs must be tested. Not chosen:
 Milkdown (smaller ecosystem, less flexible for custom blocks); Lexical (more low-level work); CommonMark only
 (checklists would need a non-standard form).
+
+## D-015 — One image and one folder per Docker setup
+
+**Date:** 2026.12.17
+
+**Decision:** TOC ships as one image: the backend serves the built frontend under `/` and the API under `/api`. There is
+no separate nginx image. Every way of running the image has its own folder in `environments/` with a `compose.yaml` and
+a `.env.example` (`dev` for the working copy, `prod` for the server); `just up|down|logs <setup>` starts the local one.
+Coding with hot reload stays in the devcontainer (`just dev`).
+
+**Reason:** One image is one thing to build, version, pin and roll back, and the backend already has to know the
+authorization boundary, so the same process serves both. Per-setup folders keep all run configuration in one place and
+out of the README. Accepted cost: static files are served by Python (a single user does not need more), and a Cloudflare
+proxy or tunnel is the only layer in front. Not chosen: keeping nginx for static files; one Compose file with profiles.
+
+## D-016 — Version from `git describe`, changelog parsed by the backend
+
+**Date:** 2026.12.17
+
+**Decision:** The running version is the output of `git describe --tags --long --dirty --always --match 'v[0-9]*'`. The
+image has no git history, so `just up` passes it in as `TOC_VERSION`; a source checkout asks git; otherwise the package
+version marked `+unknown` is shown. `CHANGELOG.md` (Keep a Changelog format) is copied into the image and parsed by the
+backend; the UI shows it under the version label as text and `code` spans.
+
+**Reason:** One source of truth for "what am I running" that needs no manual bump, and a changelog the owner already
+maintains for users. Accepted cost: a plain `docker build` without the build argument shows `+unknown`. Not chosen: a
+version field edited by hand; rendering Markdown (and so HTML) from the changelog.
+
+## D-017 — Demo data is opt-in and only seeds an empty workspace
+
+**Date:** 2026.12.17
+
+**Decision:** `TOC_DEMO_DATA=true` creates sample captures, notes, tasks and a Scratchpad text through the normal store
+at startup, only when the workspace contains no content at all. It is on in `environments/dev` and off everywhere else.
+
+**Reason:** A first look at the UI should not need typing, and the check "workspace is empty" makes it impossible to mix
+sample data into real content or overwrite it. Accepted cost: emptying the workspace completely and restarting creates
+the samples again. Not chosen: a marker file recording that seeding happened (more state in the workspace); fixtures
+loaded by a separate command.
+
+## D-018 — Semantic status tokens and a three-way theme menu
+
+**Date:** 2026.12.17
+
+**Decision:** State colors are the design tokens `status-success`, `-warning`, `-danger` and `-info` (light and dark
+values), used by pills and notes; no component hard-codes a palette color. The theme is chosen in a Light/Dark/System
+menu, System by default.
+
+**Reason:** Both themes stay first-class and contrast is tuned in one place; following the system matches phone and
+desktop expectations. Accepted cost: one more CSS layer to keep in step with shadcn's variables. Not chosen: a
+light/dark toggle only; per-component Tailwind palette classes.

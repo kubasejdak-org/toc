@@ -9,8 +9,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from toc import api as notes_api
+from toc import changelog_api
 from toc.auth import require_owner
 from toc.config import Settings
+from toc.demo_data import seed_demo_data
 from toc.errors import (
     InvalidFileError,
     NotFoundError,
@@ -18,7 +20,9 @@ from toc.errors import (
     PromotionMismatchError,
     StaleRevisionError,
 )
+from toc.frontend import mount_frontend
 from toc.store import Store
+from toc.version import resolve_version
 
 
 def _error(status_code: int, error: Exception, **extra: str) -> JSONResponse:
@@ -61,6 +65,8 @@ def _invalid_request(_: Request, error: Exception) -> JSONResponse:
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # A failure here (unwritable workspace, failed migration) stops the server.
     app.state.store.open()
+    if app.state.settings.demo_data:
+        seed_demo_data(app.state.store)
     yield
 
 
@@ -73,9 +79,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @api.get("/health")
     def health() -> dict[str, str]:
-        return {"status": "ok"}
+        return {"status": "ok", "version": resolve_version(app.state.settings).display}
 
     api.include_router(notes_api.router)
+    api.include_router(changelog_api.router)
     app.include_router(api)
     app.add_exception_handler(RequestValidationError, _invalid_request)
     app.add_exception_handler(NotFoundError, _not_found)
@@ -83,6 +90,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(StaleRevisionError, _stale)
     app.add_exception_handler(PromotionIncompleteError, _promotion_incomplete)
     app.add_exception_handler(PromotionMismatchError, _promotion_mismatch)
+    if app.state.settings.frontend_dist_dir is not None:
+        # Last, so the catch-all mount never shadows an API route.
+        mount_frontend(app, app.state.settings.frontend_dist_dir)
     return app
 
 

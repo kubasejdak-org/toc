@@ -3,7 +3,9 @@ import { useState } from "react";
 import type { Priority, TaskStatus } from "@/api/inbox";
 import { listTasks } from "@/api/tasks";
 import { Chip } from "@/components/Chip";
-import { EmptyState, ErrorNote, ListCard } from "@/components/ListCard";
+import { ListSkeleton } from "@/components/ListSkeleton";
+import { QueryError } from "@/components/QueryError";
+import { EmptyState, ListCard } from "@/components/ListCard";
 import { PageHeader } from "@/components/PageHeader";
 import { TaskRow } from "@/components/TaskRow";
 import { localDay } from "@/lib/dates";
@@ -58,8 +60,10 @@ export function TasksPage() {
         </div>
       </div>
 
-      {tasks.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
-      {tasks.error && <ErrorNote>Could not load tasks: {tasks.error.message}</ErrorNote>}
+      {tasks.isPending && <ListSkeleton />}
+      {tasks.error && (
+        <QueryError title="Could not load tasks" error={tasks.error} onRetry={() => void tasks.refetch()} />
+      )}
       {tasks.data?.length === 0 && <EmptyState>No tasks match.</EmptyState>}
       {tasks.data && tasks.data.length > 0 && (
         <ListCard>

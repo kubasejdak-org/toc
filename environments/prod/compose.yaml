@@ -1,0 +1,37 @@
+# SETUP "prod": what runs on the Linux server. Copy this file and .env.example (as .env) to the server, set TOC_IMAGE and
+# TOC_DATA_DIR, then:  docker compose up -d     (add --profile tunnel for the Cloudflare tunnel)
+# There is no authentication bypass here, and TOC_ENV=production refuses it. Until Cloudflare Access verification exists
+# (Milestone 4) the backend denies every API request.
+name: toc
+services:
+  toc:
+    image: ${TOC_IMAGE:?set TOC_IMAGE to the pinned image, for example ghcr.io/<owner>/toc:0.1.0}
+    restart: unless-stopped
+    environment:
+      TOC_ENV: production
+    ports:
+      # Localhost only; public access is exclusively through the Cloudflare tunnel.
+      - "127.0.0.1:${TOC_PORT:-8080}:8000"
+    volumes:
+      # Durable user content lives outside the container and is what backups must cover. The directory must exist and be
+      # writable by user ID 1000: Docker would create it as root and the non-root backend could not write to it.
+      - type: bind
+        source: ${TOC_DATA_DIR:?set TOC_DATA_DIR to an existing directory}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/api/openapi.json"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest # TODO(M4): pin a released version
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-} # set in the untracked .env, never commit
+    depends_on:
+      - toc

@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { createCapture, createNote, createTask, listInbox, type InboxItem } from "@/api/inbox";
 import { CapturePanel } from "@/components/CapturePanel";
 import { ItemPanel } from "@/components/ItemPanel";
+import { ListSkeleton } from "@/components/ListSkeleton";
+import { QueryError } from "@/components/QueryError";
 import { EmptyState, ErrorNote, ListCard } from "@/components/ListCard";
 import { PageHeader, SectionTitle } from "@/components/PageHeader";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
@@ -66,7 +68,7 @@ export function InboxPage() {
       <div className="mb-8 grid gap-4 lg:grid-cols-2">
         <form onSubmit={submitCapture} className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
           <label htmlFor="capture-text" className="flex items-center gap-2 text-sm font-semibold">
-            <Zap className="size-4 text-amber-600" />
+            <Zap className="size-4 text-status-warning" />
             Capture a thought
           </label>
           <Textarea
@@ -109,8 +111,10 @@ export function InboxPage() {
 
       <section>
         <SectionTitle title="Awaiting review" count={inbox.data?.length} />
-        {inbox.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
-        {inbox.error && <ErrorNote>Could not load the Inbox: {inbox.error.message}</ErrorNote>}
+        {inbox.isPending && <ListSkeleton />}
+        {inbox.error && (
+          <QueryError title="Could not load the Inbox" error={inbox.error} onRetry={() => void inbox.refetch()} />
+        )}
         {inbox.data?.length === 0 && <EmptyState>Nothing to review.</EmptyState>}
         {inbox.data && inbox.data.length > 0 && (
           <ListCard>

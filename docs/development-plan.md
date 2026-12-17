@@ -105,6 +105,25 @@ day and flag, list filters, initial Focus view. Only the relations this mileston
 
 Validate editor fidelity before expanding rich-text features. Revisit layout and home page on the running UI.
 
+## Milestone 3A — Environments and Polish
+
+**Status:** done 2026-12-17 (verified with `just check` and a running `just up dev`; the owner's review is open).
+
+### Goal
+
+Make TOC easy to run, to recognize and to document, after the model of the owner's other tools.
+
+### Scope
+
+One image served by the backend and one folder per Docker setup (D-015), the version and "What's new" dialog (D-016),
+opt-in demo data (D-017), the theme menu and semantic status tokens (D-018), loading, empty and error states with retry,
+and the documentation sections that describe them.
+
+### Not Included
+
+A user manual in the app, toasts and announcements; lint warnings that existed before (`oxlint --deny-warnings` waits
+until they are fixed).
+
 ## Milestone 4 — Search, Conflicts and Deployment
 
 ### Goal
@@ -137,12 +156,20 @@ consistency verification.
 - Task delegation to an external Software Factory with result review and manual takeover.
 - Built-in AI assistant with temporary grants to private content.
 
+## Priority If Time Runs Out
+
+1. Cloudflare Access token verification (nothing is usable in production without it).
+2. Note editor, then full-text search.
+3. Conflict resolution UI.
+4. Release workflow and backup/restore checklist.
+5. Everything else in this document.
+
 ## Open Questions
 
 | Question                                                  | Decide before                |
 | --------------------------------------------------------- | ---------------------------- |
 | Home page, layouts and mobile navigation                  | After the first working UI   |
-| Image versioning and rollback procedure                   | Milestone 4                  |
+| Image publishing (GHCR) and rollback procedure            | Milestone 4                  |
 | Token verification, direct-origin, MFA and machine access | Milestone 4                  |
 | Recurrence persistence and history                        | Recurring tasks              |
 | Resource data model                                       | Resources                    |

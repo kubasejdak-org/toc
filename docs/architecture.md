@@ -40,8 +40,38 @@ flowchart LR
 - **Frontend:** React, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, shadcn/ui.
 - **Backend:** Python, FastAPI, uv.
 - **Persistence:** Markdown/YAML and binary files; SQLite with FTS5 as index.
-- **Deployment:** Docker Compose, Cloudflare Access and Tunnel.
+- **Deployment:** one Docker image, Docker Compose, Cloudflare Access and Tunnel.
 - **Tooling:** devcontainer, just, GitHub Actions, GHCR; pytest, httpx2, Vitest, React Testing Library, Playwright.
+
+## 4A. Code Layout
+
+```text
+backend/src/toc/
+  main.py          application factory, error handlers, startup (store open, optional demo data)
+  api.py           REST routes: notes, tasks, focus, inbox and captures, scratchpad, maintenance
+  changelog_api.py GET /api/changelog (releases parsed from CHANGELOG.md)
+  auth.py          require_owner, the single authorization dependency of every /api route
+  config.py        Settings: all TOC_* variables, validated at startup
+  store.py         domain operations over files and index (the only writer)
+  files.py         atomic Markdown/YAML read and write, revisions
+  index.py         disposable SQLite index
+  migrations.py    content-format upgrades with a snapshot
+  models.py        typed object registry, input and output models
+  focus.py         the Focus selection for a client-supplied day
+  version.py, changelog.py   version from git describe; CHANGELOG.md parser
+  demo_data.py     sample content for an empty workspace
+  frontend.py      serves the built frontend with a client-route fallback
+backend/tests/     pytest, one file per area
+frontend/src/
+  pages/           one component per workflow page (Inbox, Tasks, Focus, Scratchpad, Status)
+  components/      shared pieces (AppShell, ThemeMenu, ChangelogDialog, ...) and ui/ (shadcn primitives)
+  api/             typed calls to the backend; one error type for network and HTTP failures
+  lib/             pure helpers (dates, labels, theme, changelog)
+e2e/tests/         Playwright browser tests on a desktop and a phone viewport
+```
+
+All routes live in routers included under `/api` with the `require_owner` dependency, so a new route is protected by
+default. Only `store.py` touches files and the index.
 
 ## 5. Persistence and Indexing
 
@@ -67,6 +97,13 @@ flowchart LR
 - Focus is computed for a day the client sends, because only the client knows the owner's time zone.
 - A failed promotion returns 500 with the capture's current revision, so the client can retry.
 
+## 6A. Health Endpoints
+
+- `GET /api/health` returns `{ "status": "ok", "version": ... }` and is authorized like every other route. The UI polls
+  it every 30 seconds for the "System OK" badge; any failure, including 401, shows "Backend unavailable".
+- `GET /api/openapi.json` is unauthenticated and is the container health check, because it proves the process serves
+  requests without revealing content.
+
 ## 7. User Interface
 
 - Responsive, online-only PWA with purpose-coded pages (D-003). Behavior is in `ux.md`.
@@ -75,14 +112,34 @@ flowchart LR
 ## 8. Local Development
 
 FastAPI and Vite run as processes inside the devcontainer, with hot reload and debugpy. Vite proxies `/api` to the
-backend. Commands are in `README.md`.
+backend. `just up dev` runs the production image from the working copy (D-015). Commands are in `README.md`.
 
 ## 9. Deployment
 
-- Compose runs an nginx image with the built frontend, the backend image and, optionally, `cloudflared`.
+- One image (`Dockerfile`): a Node stage builds the frontend, the runtime stage is the backend, which serves the built
+  files under `/` (unknown extension-less paths fall back to `index.html`) and the API under `/api` (D-015).
+- Each way to run the image is a folder in `environments/` (`dev`, `prod`) with its own Compose file and `.env.example`;
+  `prod` can add `cloudflared` through a Compose profile.
+- The static files carry no user data; every `/api` route still requires `require_owner`.
 - Content lives in a volume outside the containers; backups are managed externally.
 - Deployment is manual with pinned image versions; test a data-format rollback (restoring a migration snapshot) before
   production upgrades.
+
+## 9A. Configuration
+
+All runtime settings are environment variables with the `TOC_` prefix, parsed and validated at startup by one settings
+object; invalid values fail startup. The variables are listed in `README.md`. The image sets production defaults
+(`TOC_ENV`, workspace `/data`, built frontend, changelog path); a Compose setup adds only what differs.
+
+- **Version and changelog** (D-016): `TOC_VERSION` is the output of
+  `git describe --tags --long --dirty --always --match 'v[0-9]*'`, passed in because the image has no git history
+  (`just up` does it). Without it the backend asks git, then falls back to the package version marked `+unknown`.
+  `CHANGELOG.md` is copied into the image, parsed by the backend into releases, groups and entries, and rendered by the
+  UI as text and `code` spans only, never HTML. A missing file is an empty changelog, never an error.
+- **Demo data** (D-017): `TOC_DEMO_DATA=true` creates sample content through the store at startup, only when the
+  workspace holds no content at all.
+- **Browser preferences** are kept in the browser, not the backend: the theme (`toc.theme`; absent means follow the
+  system) and the Scratchpad draft (`toc.scratchpad.draft`).
 
 ## 10. Authentication and Security
 
@@ -103,11 +160,25 @@ Each needs a spike before the related feature:
 5. Reliable Web Push on the target iOS PWA.
 6. draw.io preview without unsafe active content.
 
+## 11A. Failure Model
+
+The application degrades visibly and never loses content:
+
+- index missing, outdated or unreadable -> rebuilt from the files at startup; a failed index update marks it stale and
+  the next read rebuilds it;
+- unusable file (invalid YAML, a newer format) -> reported by verify and in the log, never rewritten, other content
+  stays usable;
+- stale or concurrent write -> 412 with the current revision; nothing is overwritten;
+- failed save in the browser -> the draft stays on screen and in browser storage, saving is retried;
+- failed promotion -> 500 with the capture's revision; the capture stays and a retry reuses the recorded ids;
+- backend unreachable -> the UI says so and keeps the user's input;
+- missing changelog -> an empty "What's new" dialog.
+
 ## 12. Explicit Non-Goals
 
 - Notion-compatible databases, formulas or a dashboard builder.
 - Real-time collaboration and offline synchronization.
-- Kubernetes, microservices, distributed job queues.
+- Kubernetes, microservices, distributed job queues, a separate frontend container.
 - Mandatory Git history of workspace data.
 - A full calendar application; existing calendars remain authoritative.
 - Semantic/vector search or built-in AI chat in the first version.

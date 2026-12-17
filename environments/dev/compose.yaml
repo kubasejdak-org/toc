@@ -1,0 +1,18 @@
+# SETUP "dev": TOC built from this working copy as a production-style image, with the development authentication bypass
+# and a workspace in data/dev/. Start with:  just up dev   (settings: .env, see .env.example)
+# For coding with hot reload use `just dev` in the devcontainer instead.
+name: toc-dev
+services:
+  toc:
+    extends:
+      file: ../common/toc.yaml
+      service: toc
+    env_file: .env
+    environment:
+      # The image is production by default; the bypass is refused there, so this setup declares itself development.
+      TOC_ENV: development
+    ports:
+      - "127.0.0.1:${TOC_PORT:-8080}:8000"
+    volumes:
+      # Markdown/YAML content and the index: data/dev/ in the repository; survives container replacement.
+      - ../../data/dev:/data

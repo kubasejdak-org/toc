@@ -6,6 +6,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-danger: var(--status-danger);
+  --color-status-info: var(--status-info);
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -73,6 +77,11 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
+  /* Status colors: always shown together with a text label or icon, never alone (ux.md). */
+  --status-success: oklch(0.5 0.14 155);
+  --status-warning: oklch(0.52 0.13 65);
+  --status-danger: oklch(0.54 0.21 27);
+  --status-info: oklch(0.5 0.17 255);
   --sidebar: oklch(0.98 0.003 264);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -107,6 +116,10 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --status-success: oklch(0.78 0.15 155);
+  --status-warning: oklch(0.82 0.14 80);
+  --status-danger: oklch(0.72 0.17 22);
+  --status-info: oklch(0.76 0.12 250);
   --sidebar: oklch(0.185 0.01 264);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);

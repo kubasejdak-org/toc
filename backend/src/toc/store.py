@@ -131,6 +131,11 @@ class Store:
         for problem in self.rebuild().problems:
             logger.warning("%s: %s", problem.path, problem.reason)
 
+    def is_empty(self) -> bool:
+        """True when the workspace holds no content at all (used to decide whether demo data may be created)."""
+        with self._lock:
+            return not self._scan()[0] and not self._scratchpad_path().exists()
+
     # Files
 
     def _path(self, object_type: ObjectType, object_id: UUID) -> Path:

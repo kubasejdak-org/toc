@@ -192,6 +192,9 @@ Checked items are implemented and verified.
 - [ ] **3.3**: The owner must be able to recover a working deployment from a consistent backup of durable content and
       configuration.
 - [ ] **3.4**: Core features must remain usable when optional external integrations are unavailable.
+- [x] **3.5**: The application shall show its running version and let the user read what changed in it.
+- [x] **3.6**: The user shall be able to choose a light, dark or system-following appearance, and the choice shall be
+      remembered in the browser.
 
 ## Technical Constraints and Requirements
 
@@ -208,6 +211,11 @@ Checked items are implemented and verified.
 ### 2. Hosting and Development
 
 - [ ] **2.1**: Deployment shall use Docker Compose on a single Linux server; Kubernetes is excluded.
+- [x] **2.7**: The application shall be deployable as a single container image that serves both the user interface and
+      the API.
+- [x] **2.8**: A local setup shall be buildable and startable with one documented command.
+- [x] **2.9**: The application shall offer an option to start with sample content in an empty workspace, and shall never
+      change a workspace that already has content because of it.
 - [ ] **2.2**: External access shall use one domain protected by Cloudflare Access and Tunnel, with server-side token
       verification.
 - [ ] **2.3**: The application shall be online-only in the initial implementation.
